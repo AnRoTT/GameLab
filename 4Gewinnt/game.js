@@ -40,14 +40,6 @@ let leavingToMenu = false;
 let savedInSetup = false;
 let returningToSetup = false;
 
-// === SOUNDS ===
-const soundError = new Audio('../assets/sounds/Error_Tock.mp3');
-
-[soundError].forEach(s => {
-    s.volume = 0.25;
-    s.preload = 'auto';
-});
-
 // Einstellungen
 // --- DOM -------------------------------------------------------------------
 
@@ -747,8 +739,7 @@ function handleColumnClick(col) {
 
     const row = findFreeRow(col);
     if (row === -1) {
-        soundError.currentTime = 0;
-        soundError.play().catch(()=>{});
+        window.AndisSound?.playError?.(0.25);
         updateUIStatus("Spalte voll. Wähle eine andere Spalte.");
         return;
     }

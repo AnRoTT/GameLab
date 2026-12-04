@@ -83,12 +83,6 @@
     let botLevelIndex = 0;
     let adaptSpeedIndex = 1;
 
-    const soundError = new Audio("../assets/sounds/Error_Tock.mp3");
-    [soundError].forEach((sound) => {
-        sound.volume = 0.25;
-        sound.preload = "auto";
-    });
-
     const MATCH_OPTIONS = ["Einzelrunde", "Abwechselnd"];
     let onePlayer = true;
     let board = Array(16).fill(null);
@@ -379,12 +373,6 @@
         mobileGameAction.hidden = hidden;
     }
 
-    function playSound(sound, volume = 0.25) {
-        sound.volume = volume;
-        sound.currentTime = 0;
-        sound.play().catch(() => {});
-    }
-
     boardElement.addEventListener("pointerdown", (event) => {
         const cell = event.target.closest(".board-cell");
         if (!cell) return;
@@ -392,7 +380,7 @@
         if (invalid) {
             event.preventDefault();
             cell.blur();
-            playSound(soundError, 0.25);
+            window.AndisSound?.playError?.(0.25);
         }
     }, true);
 

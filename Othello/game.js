@@ -172,19 +172,6 @@ const adaptiveStrengthPanel = document.getElementById("adaptiveStrengthPanel");
 const adaptiveStrengthValue = document.getElementById("adaptiveStrengthValue");
 const adaptiveStrengthBar = document.getElementById("adaptiveStrengthBar");
 
-const soundError = new Audio("../assets/sounds/Error_Tock.mp3");
-
-[soundError].forEach(sound => {
-    sound.volume = 0.25;
-    sound.preload = "auto";
-});
-
-function playSound(sound, volume = 0.25) {
-    sound.volume = volume;
-    sound.currentTime = 0;
-    sound.play().catch(() => {});
-}
-
 function getMatchMode() {
     return Number(window.othelloMatchModeIndex) || 0;
 }
@@ -810,7 +797,7 @@ function botMove(token = gameToken) { // Bot zieht und ruft dann nextTurn
         : moves[Math.floor(Math.random() * moves.length)];
     const result = makeMove(selectedMove.r, selectedMove.c, botColor);
     if (!result) {
-        playSound(soundError, 0.22);
+        window.AndisSound?.playError?.(0.22);
         scheduleNextTurn(0, token);
         return;
     }
@@ -898,7 +885,7 @@ boardEl.addEventListener("pointerdown", (e) => {
     if (!invalid) return;
     e.preventDefault();
     cell.blur();
-    playSound(soundError, 0.22);
+    window.AndisSound?.playError?.(0.22);
 }, true);
 
 boardEl.addEventListener("click", (e) => {
@@ -911,7 +898,7 @@ boardEl.addEventListener("click", (e) => {
     const c = parseInt(cell.dataset.c);
 
     if (!isValidMove(r, c, currentPlayer)) {
-        playSound(soundError, 0.22);
+        window.AndisSound?.playError?.(0.22);
         return;
     }
 
@@ -949,7 +936,7 @@ boardEl.addEventListener("click", (e) => {
         scheduleNextTurn(430 + result.flips.length * 65); // Erst nach der Animation wechseln
         saveCurrentGame();
     } else {
-        playSound(soundError, 0.22);
+        window.AndisSound?.playError?.(0.22);
     }
 });
 

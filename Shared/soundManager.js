@@ -17,6 +17,7 @@
     }
 
     let storedMuted = false;
+    let errorSound = null;
     try {
         storedMuted = localStorage.getItem(STORAGE_KEY) === "1";
     } catch (_) {
@@ -50,6 +51,16 @@
         playSmallChipDrop(volume = 0.18) { this.playFile("Small_Chip_Drop.mp3", volume); },
         playBigChipDrop(volume = 0.3) { this.playFile("Big_Chip_Drop.mp3", volume); },
         playFallingChipDrop(volume = 0.25) { this.playFile("Falling_Chip_Drop.mp3", volume); },
+        playError(volume = 0.25) {
+            if (this.muted) return;
+            if (!errorSound) {
+                errorSound = new Audio(this.soundUrl("Error_Tock.mp3"));
+                errorSound.preload = "auto";
+            }
+            errorSound.volume = volume;
+            errorSound.currentTime = 0;
+            errorSound.play().catch(() => {});
+        },
         updateButton() {
             const button = document.getElementById("soundToggle");
             if (!button) return;
