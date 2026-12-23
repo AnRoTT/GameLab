@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Andis Game Foundry</title>
     <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="home.css">
 </head>
 <body class="home-page">
     <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
@@ -16,61 +17,49 @@
         <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
     </section>
     <main class="container">
-        <h1 class="title">Andis Game Foundry</h1>
-        <p class="subtitle">Interaktive Spiele mit anpassungsf&auml;higen Gegnern</p>
+        <header class="home-hero">
+            <span class="home-eyebrow">SPIELEBIBLIOTHEK</span>
+            <h1 class="title">Andis Game Foundry</h1>
+            <p class="subtitle">W&auml;hle ein Spiel und leg los.</p>
+            <span class="home-game-count">8 Spiele</span>
+        </header>
 
         <nav class="menu" aria-label="Spieleauswahl">
-            <a href="TicTacToe/TicTacToe.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">TicTacToe</div>
-                    <div class="menu-item-description">Schnelles Strategiespiel</div>
-                </div>
-            </a>
-
             <a href="4Gewinnt/4Gewinnt.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">4 Gewinnt</div>
-                    <div class="menu-item-description">Verbinde vier Steine</div>
-                </div>
+                <span class="menu-item-copy"><span class="label">4 Gewinnt</span><span class="menu-item-description">Verbinde vier Steine</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
             </a>
-
-            <a href="Othello/Othello.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">Othello</div>
-                    <div class="menu-item-description">Mehrheit durch geschicktes Wenden</div>
-                </div>
+            <a href="Abalone/Abalone.html?menu=1" class="menu-item">
+                <span class="menu-item-copy"><span class="label">Abalone</span><span class="menu-item-description">Dr&auml;nge Kugeln &uuml;ber den Rand</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
             </a>
-
-            <a href="Quarto/Quarto.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">Quarto</div>
-                    <div class="menu-item-description">Vier Eigenschaften, ein Ziel</div>
-                </div>
-            </a>
-
-            <a href="Muehle/Muehle.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">Mühle</div>
-                    <div class="menu-item-description">Bilde Mühlen und blockiere den Gegner</div>
-                </div>
-            </a>
-
             <a href="DeutscheDame/DeutscheDame.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">Deutsche Dame</div>
-                    <div class="menu-item-description">Schlage gegnerische Steine und bilde Damen</div>
-                </div>
+                <span class="menu-item-copy"><span class="label">Deutsche Dame</span><span class="menu-item-description">Schlage gegnerische Steine und bilde Damen</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
             </a>
-
+            <a href="Muehle/Muehle.html?menu=1" class="menu-item">
+                <span class="menu-item-copy"><span class="label">M&uuml;hle</span><span class="menu-item-description">Bilde M&uuml;hlen und blockiere den Gegner</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a href="Othello/Othello.html?menu=1" class="menu-item">
+                <span class="menu-item-copy"><span class="label">Othello</span><span class="menu-item-description">Mehrheit durch geschicktes Wenden</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a href="Quarto/Quarto.html?menu=1" class="menu-item">
+                <span class="menu-item-copy"><span class="label">Quarto</span><span class="menu-item-description">Vier Eigenschaften, ein Ziel</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
+            </a>
             <a href="Sudoku/Sudoku.html?menu=1" class="menu-item">
-                <div class="menu-item-copy">
-                    <div class="label">Sudoku</div>
-                    <div class="menu-item-description">Logik für eine Person</div>
-                </div>
+                <span class="menu-item-copy"><span class="label">Sudoku</span><span class="menu-item-description">Logik f&uuml;r eine Person</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
+            </a>
+            <a href="TicTacToe/TicTacToe.html?menu=1" class="menu-item">
+                <span class="menu-item-copy"><span class="label">TicTacToe</span><span class="menu-item-description">Schnelles Strategiespiel</span></span>
+                <span class="menu-item-arrow" aria-hidden="true">&#8599;</span>
             </a>
         </nav>
 
-        <footer class="footer">Andis Game Foundry | by Andreas Rollinger | 2026.10.31</footer>
+        <footer class="footer">Andis Game Foundry | by Andreas Rollinger | 2026.12.23</footer>
     </main>
     <script src="Shared/soundManager.js"></script>
     <script src="Shared/settingsMenu.js"></script>

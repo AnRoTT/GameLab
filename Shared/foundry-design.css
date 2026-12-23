@@ -1,0 +1,653 @@
+/*
+ * Shared visual language for Game Foundry games.
+ * A game opts in by adding the `foundry-design` class to its body element.
+ * Keep game-specific board geometry and layout exceptions in that game's stylesheet.
+ */
+
+.game-page.foundry-design,
+.guide-container {
+    --foundry-button-bg: #171b24;
+    --foundry-button-hover: #232b38;
+    --foundry-button-border: #394455;
+    --foundry-button-blue: #79adff;
+    --foundry-surface: rgba(16, 18, 26, .88);
+    --foundry-surface-raised: #141726;
+    --foundry-border: #252b3e;
+}
+
+/* Shared settings and information cards. Layout remains game-specific. */
+.game-page.foundry-design .foundry-settings-card {
+    padding: 12px;
+    border: 1px solid var(--foundry-border);
+    border-radius: 14px;
+    background: var(--foundry-surface);
+    box-shadow: inset 0 1px 0 #ffffff08, 0 14px 28px #0005;
+}
+
+/* Keep setting labels above their controls on desktop and mobile alike. */
+.game-page.foundry-design .foundry-settings-card > .setting-row:not(.opponent-pair),
+.game-page.foundry-design .foundry-settings-card > .opponent-pair .cycle-group {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+}
+
+.game-page.foundry-design .foundry-settings-card .setting-row > .label,
+.game-page.foundry-design .foundry-settings-card .setting-row > span,
+.game-page.foundry-design .foundry-settings-card > .opponent-pair .cycle-group > .label {
+    box-sizing: border-box;
+    display: block;
+    width: 100% !important;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.2;
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+.game-page.foundry-design .foundry-settings-card button.setting-value,
+.game-page.foundry-design .foundry-settings-card button.cycle-button {
+    font-family: inherit;
+    font-size: 1rem !important;
+    line-height: normal;
+}
+
+/* Shared mobile board split. Board elements and their game-specific sizing
+   are supplied by each game; this file owns only the two-area arrangement. */
+.game-page.foundry-design .mobile-board-stage { display: none; }
+
+/* A landscape phone can report a CSS width well above 700px. Keep the
+   shared board stage active when the short side identifies a mobile view. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 700px) {
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split main.app {
+        display: flex !important;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        width: 100% !important;
+        margin: 0;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split .desktop-stage {
+        display: grid !important;
+        flex: 1 1 auto;
+        grid-template-areas: "panel" "board";
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1.05fr);
+        min-height: 0;
+        width: 100%;
+        gap: 6px;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split .setup-screen:not([hidden]),
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split .game-screen:not([hidden]) {
+        grid-area: panel;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        width: 100% !important;
+        max-width: none !important;
+        height: 100%;
+        max-height: 100%;
+        margin: 0;
+        padding: 8px;
+        overflow: auto;
+        text-align: center;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split .mobile-board-stage {
+        display: flex;
+        grid-area: board;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split.game-active .mobile-board-stage > .setup-board-preview,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage > #board:not(.setup-board-preview) {
+        display: none !important;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 700px) {
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split .desktop-stage {
+        grid-template-areas: "board panel";
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+}
+
+/* Landscape setup follows the Quarto composition: a shared title row, the
+   preview board on the left, and settings/actions in a compact right column. */
+@media (orientation: landscape) and (max-height: 700px) {
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .desktop-stage {
+        grid-template-areas:
+            "title title"
+            "board settings"
+            "board actions";
+        grid-template-columns: minmax(0, 1fr) minmax(min(220px, 42vw), min(280px, 42vw));
+        grid-template-rows: auto auto auto;
+        align-content: start;
+        align-items: start;
+        column-gap: clamp(16px, 4vw, 36px);
+        row-gap: 8px;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .desktop-stage > .setup-screen:not([hidden]) {
+        display: contents !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-title {
+        grid-area: title !important;
+        align-self: start;
+        margin: 0 !important;
+        text-align: center;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .settings {
+        grid-area: settings !important;
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        align-self: start;
+        justify-self: stretch;
+        width: min(100%, 360px) !important;
+        max-width: 360px !important;
+        margin: 0 auto !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions {
+        grid-area: actions !important;
+        grid-column: 2 !important;
+        grid-row: 3 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center;
+        justify-self: stretch;
+        justify-content: flex-start;
+        gap: 9px;
+        width: 100%;
+        min-height: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #start,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #startButton,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #reset {
+        order: 1 !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #resume,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #resumeSavedButton {
+        order: 2 !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions .setup-extra-settings-button {
+        order: 3 !important;
+        margin: 0 !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage {
+        grid-area: board;
+        grid-row: 2 / 4;
+        align-self: stretch;
+    }
+}
+
+/* In portrait setup, keep the controls content-sized and place the locked
+   board preview directly below them instead of centering both in equal rows. */
+@media (max-width: 700px) and (orientation: portrait) {
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .desktop-stage {
+        grid-template-rows: auto minmax(0, 1fr) !important;
+        align-content: start !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .setup-screen:not([hidden]) {
+        align-self: start !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage {
+        align-items: flex-start !important;
+        justify-content: center !important;
+        padding: 0 8px 8px;
+        box-sizing: border-box;
+    }
+
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage > .board-shell,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage > .board-wrapper,
+    body.game-page.foundry-design.mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage > .board {
+        margin: 0 auto !important;
+    }
+}
+
+.game-page.foundry-design .foundry-info-card {
+    border: 1px solid #272d3b;
+    border-radius: 12px;
+    background: rgba(16, 18, 26, .9);
+}
+
+.game-page.foundry-design .foundry-player-score {
+    border: 1px solid var(--foundry-player-score-border, #30364c);
+    border-radius: var(--radius-md);
+    background: var(--foundry-surface-raised);
+}
+
+/* Shared player-and-score badge used by Abalone, Mühle, and Deutsche Dame. */
+.game-page.foundry-design .foundry-game-badge {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: min(100%, 480px);
+    min-width: 0;
+    min-height: 180px;
+    margin: 0 auto 14px;
+    padding: 10px 12px;
+}
+
+.game-page.foundry-design .foundry-game-badge .status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.6em;
+    margin: 0;
+    padding: 0;
+    color: var(--text-main);
+    font: 650 .9rem/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: center;
+}
+
+.game-page.foundry-design .foundry-game-badge .match-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 20px;
+    margin: -4px 0 -3px;
+    color: var(--text-muted);
+    font: 400 .74rem/20px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.game-page.foundry-design .foundry-game-badge .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+}
+
+.game-page.foundry-design .foundry-game-badge .scoreboard.has-match {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 7px;
+}
+
+.game-page.foundry-design .foundry-game-badge .match-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 34px;
+    padding: 4px;
+    color: var(--text-main);
+    font-size: .84rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.game-page.foundry-design .foundry-game-badge .match-score[hidden] { display: none; }
+
+.game-page.foundry-design .foundry-game-badge .score-player {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 34px;
+    min-height: 34px;
+    padding: 5px 8px;
+    color: var(--text-main);
+    font: 400 .84rem/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    white-space: nowrap;
+}
+
+.game-page.foundry-design .foundry-game-badge .score-black { --foundry-player-score-border: rgba(147, 153, 159, .6); }
+.game-page.foundry-design .foundry-game-badge .score-white { --foundry-player-score-border: rgba(213, 218, 225, .62); }
+
+.game-page.foundry-design .foundry-game-badge .score-marker {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    border: 1px solid #898d91;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #888 0, #343638 25%, #101112 70%, #050506 100%);
+    box-shadow: inset 0 1px 2px #ffffff55, 0 1px 2px #0009;
+}
+
+.game-page.foundry-design .foundry-game-badge .score-white .score-marker {
+    border-color: #fff;
+    background: radial-gradient(circle at 33% 24%, #fff 0, #f1f0eb 33%, #c6c5c1 73%, #8d8d8b 100%);
+    box-shadow: inset 0 1px 2px #fff, 0 1px 2px #0009;
+}
+
+.game-page.foundry-design .foundry-game-badge .score b { font-variant-numeric: tabular-nums; }
+.game-page.foundry-design .foundry-game-badge .score-player.winner {
+    border-color: #8792a4;
+    box-shadow: 0 0 0 2px rgb(135 146 164 / 26%), 0 0 15px rgb(135 146 164 / 34%);
+}
+.game-page.foundry-design .foundry-game-badge .adaptive-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    margin: 0;
+}
+.game-page.foundry-design .foundry-game-badge .adaptive-panel[hidden],
+.game-page.foundry-design .foundry-game-badge .adaptive-panel:not(.active) { visibility: hidden; pointer-events: none; }
+.game-page.foundry-design .foundry-game-badge .adaptive-panel.active { visibility: visible; pointer-events: auto;}
+
+.game-page.foundry-design .foundry-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Setting values and utility actions share the graphite control style. */
+.game-page.foundry-design .setup-screen button.setting-value,
+.game-page.foundry-design .secondary-button,
+.game-page.foundry-design .help-button,
+.game-page.foundry-design #helpIcon,
+.game-page.foundry-design #backIcon,
+.game-page.foundry-design #settingsToggle,
+.game-page.foundry-design .mobile-settings-back,
+.game-page.foundry-design .mobile-game-actions .secondary-button,
+.game-page.foundry-design .settings-action,
+.game-page.foundry-design [data-dialog-prefix] button,
+.guide-container .guide-back {
+    border: 1px solid var(--foundry-button-border);
+    border-radius: 9px;
+    background: linear-gradient(180deg, #202632, var(--foundry-button-bg));
+    color: #e7edf6;
+    box-shadow: inset 0 1px 0 #ffffff0a, 0 2px 5px #0005;
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.game-page.foundry-design .setup-screen button.setting-value:hover:not(:disabled),
+.game-page.foundry-design .secondary-button:hover:not(:disabled),
+.game-page.foundry-design .help-button:hover,
+.game-page.foundry-design #helpIcon:hover,
+.game-page.foundry-design #backIcon:hover,
+.game-page.foundry-design #settingsToggle:hover,
+.game-page.foundry-design .mobile-settings-back:hover,
+.game-page.foundry-design .settings-action:hover:not(:disabled),
+.game-page.foundry-design [data-dialog-prefix] button:hover:not(:disabled),
+.guide-container .guide-back:hover {
+    border-color: #60738e;
+    background: var(--foundry-button-hover);
+    transform: translateY(-1px);
+}
+
+.game-page.foundry-design .setup-screen button.setting-value:focus-visible,
+.game-page.foundry-design .secondary-button:focus-visible,
+.game-page.foundry-design .help-button:focus-visible,
+.game-page.foundry-design #helpIcon:focus-visible,
+.game-page.foundry-design #backIcon:focus-visible,
+.game-page.foundry-design #settingsToggle:focus-visible,
+.game-page.foundry-design .mobile-settings-back:focus-visible,
+.game-page.foundry-design .settings-action:focus-visible,
+.game-page.foundry-design [data-dialog-prefix] button:focus-visible,
+.guide-container .guide-back:focus-visible {
+    outline: 2px solid var(--foundry-button-blue);
+    outline-offset: 3px;
+}
+
+.game-page.foundry-design .setup-screen button.setting-value:disabled,
+.game-page.foundry-design .secondary-button:disabled,
+.game-page.foundry-design .settings-action:disabled {
+    border-color: #303744;
+    background: #171a20;
+    color: #78808d;
+    box-shadow: none;
+    opacity: .72;
+}
+
+/* Primary actions keep emphasis without a large saturated color block. */
+.game-page.foundry-design .primary-button {
+    min-height: 44px;
+    padding: 10px 22px;
+    border: 1px solid #6ea8ff;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #28384d, #1a2534);
+    color: #f5f8ff;
+    font-size: .95rem;
+    font-weight: 700;
+    letter-spacing: .01em;
+    box-shadow: inset 0 1px 0 #ffffff12, 0 4px 12px #0007, 0 0 0 1px #6ea8ff20;
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.game-page.foundry-design .primary-button:hover:not(:disabled) {
+    border-color: #a4caff;
+    background: linear-gradient(180deg, #344a66, #202f43);
+    box-shadow: 0 6px 16px #0008, 0 0 14px #6ea8ff35;
+    transform: translateY(-1px);
+    filter: none;
+}
+
+.game-page.foundry-design .primary-button:focus-visible {
+    outline: 2px solid #9bc4ff;
+    outline-offset: 3px;
+}
+
+.game-page.foundry-design .primary-button:disabled,
+.game-page.foundry-design .primary-button.button-disabled {
+    border-color: #3a424e;
+    background: #20242b;
+    color: #858d99;
+    box-shadow: none;
+    filter: none;
+}
+
+.game-page.foundry-design .settings-action.danger {
+    border-color: #79515a;
+    background: linear-gradient(180deg, #202632, var(--foundry-button-bg));
+    color: #d98b96;
+}
+
+.game-page.foundry-design .settings-action.danger:hover:not(:disabled) {
+    border-color: #98616b;
+    background: var(--foundry-button-hover);
+    color: #e5a0a8;
+}
+
+/* Utility controls and guide navigation retain comfortable touch targets. */
+.game-page.foundry-design .help-button,
+.game-page.foundry-design #helpIcon,
+.game-page.foundry-design #backIcon,
+.game-page.foundry-design .mobile-settings-back,
+.guide-container .guide-back {
+    min-height: 38px;
+    padding: 7px 12px;
+    color: #d7dfeb;
+    text-decoration: none;
+}
+
+.guide-container .guide-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    margin-top: 12px;
+    padding: 8px 14px;
+}
+
+.game-page.foundry-design .help-button:hover,
+.game-page.foundry-design #helpIcon:hover,
+.game-page.foundry-design #backIcon:hover,
+.game-page.foundry-design .mobile-settings-back:hover {
+    color: #fff;
+}
+
+.game-page.foundry-design .game-actions,
+.game-page.foundry-design .mobile-game-actions {
+    gap: 10px;
+}
+
+/* Adaptive strength indicator. Values and learning behavior remain in game code. */
+.game-page.foundry-design .adaptive-strength-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(100%, 360px);
+    margin: 0;
+    color: var(--text-muted);
+    font: 400 .76rem/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: left;
+}
+
+.game-page.foundry-design .adaptive-strength-row > span:first-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.game-page.foundry-design .adaptive-strength-row > strong,
+.game-page.foundry-design .adaptive-strength-row > .adaptive-strength-value {
+    flex: 0 0 38px;
+    min-width: 38px;
+    margin: 0;
+    color: var(--text-main);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    text-align: right;
+}
+
+.game-page.foundry-design .foundry-adaptive-track {
+    box-sizing: border-box;
+    display: block;
+    flex: 0 1 190px;
+    width: min(190px, 100%);
+    min-width: 90px;
+    max-width: 190px;
+    height: 9px;
+    border: 1px solid #394455;
+    border-radius: 999px;
+    background: #171b24;
+    box-shadow: inset 0 1px 3px #0009;
+    overflow: hidden;
+}
+
+.game-page.foundry-design .foundry-adaptive-track > span {
+    display: block;
+    width: 35%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6899e5, #79adff);
+    box-shadow: 0 0 5px #6ea8ff2b;
+    transition: width 1s cubic-bezier(.2, .75, .25, 1);
+}
+
+/* The mobile fullscreen control is text-only; keep its hover and keyboard
+   focus in the Foundry palette instead of the legacy theme accent. */
+.game-page.foundry-design.mobile-prototype.game-active .game-screen-header .fullscreen-toggle {
+    color: #d7dfeb !important;
+}
+
+.game-page.foundry-design.mobile-prototype.game-active .game-screen-header .fullscreen-toggle:hover,
+.game-page.foundry-design.mobile-prototype.game-active .game-screen-header .fullscreen-toggle:focus-visible {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #d7dfeb !important;
+    text-shadow: none !important;
+    outline: none !important;
+}
+
+/* Shared locked-preview state and label; game CSS keeps only layout exceptions. */
+.game-page.foundry-design .foundry-preview-shell.is-locked {
+    opacity: .43;
+    filter: saturate(.55);
+    pointer-events: none;
+}
+
+.game-page.foundry-design .foundry-preview-shell.is-locked::after {
+    content: attr(data-preview-label);
+    position: absolute;
+    z-index: 4;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 80%;
+    text-align: center;
+    white-space: nowrap;
+    padding: 9px 14px;
+    border: 1px solid #aeb8c355;
+    border-radius: 999px;
+    background: #080a0ed9;
+    color: #e4e9ef;
+    font-size: clamp(.72rem, 1.2vw, .95rem);
+    box-shadow: 0 4px 18px #0009;
+}
+
+@media (max-width: 700px) {
+    .game-page.foundry-design .primary-button,
+    .game-page.foundry-design .mobile-game-actions button {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .game-page.foundry-design .primary-button,
+    .game-page.foundry-design .secondary-button,
+    .game-page.foundry-design .settings-action,
+    .game-page.foundry-design .setup-screen button.setting-value {
+        transition: none;
+    }
+
+    .game-page.foundry-design .foundry-adaptive-track > span {
+        transition: none;
+    }
+}
+
+
+/* Foundry player markers also support Connect Four's red/yellow chips. */
+.game-page.foundry-design .foundry-game-badge .score-red,
+.game-page.foundry-design .foundry-game-badge .score-yellow {
+    border-color: #30364c;
+    box-shadow: none;
+}
+
+.game-page.foundry-design .foundry-game-badge .score-red .score-marker {
+    border-color: #e41e26;
+    background: radial-gradient(circle at 33% 24%, #ff9696 0, #e41e26 42%, #8f1117 100%);
+    box-shadow: inset 0 1px 2px #ffffff66, 0 1px 2px #0009;
+}
+.game-page.foundry-design .foundry-game-badge .score-yellow .score-marker {
+    border-color: #ffd700;
+    background: radial-gradient(circle at 33% 24%, #fff7ad 0, #ffd700 42%, #a77700 100%);
+    box-shadow: inset 0 1px 2px #ffffff88, 0 1px 2px #0009;
+}

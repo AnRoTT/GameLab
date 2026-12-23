@@ -48,7 +48,7 @@
         }
 
         window.addEventListener("popstate", () => {
-            if (window.AndisMatchConfirm?.isOpen?.()) return;
+            if (window.AndisMatchConfirm?.isOpen?.() || document.getElementById("extraSettings")?.hidden === false) return;
 
             if (!isGameActive?.()) {
                 armed = false;

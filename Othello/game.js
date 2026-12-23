@@ -11,29 +11,26 @@ let vsComputer = true;
 let botType = "adaptive";
 let botLevelIndex = 0;
 let adaptSpeedIndex = 1;
-let showMoveHints = true;
 let matchModeIndex = 0;
 
 const settingsStartButton = document.getElementById("startBtn");
 const settingsModeButton = document.getElementById("modeBtn");
-const settingsMoveHintsButton = document.getElementById("moveHintsBtn");
 const settingsMatchButton = document.getElementById("matchBtn");
 const settingsOpponentRow = document.getElementById("botOpponentRow");
 const settingsBotLevelButton = document.getElementById("botLevelBtn");
 const settingsAdaptSpeedButton = document.getElementById("adaptSpeedBtn");
 const settingsStrengthPanel = document.getElementById("adaptiveStrengthPanel");
 const settingsStrengthValue = document.getElementById("adaptiveStrengthValue");
+const settingsStrengthTrack = document.getElementById("adaptiveStrengthTrack");
 const settingsStrengthBar = document.getElementById("adaptiveStrengthBar");
 const setupScreen = document.getElementById("setupScreen");
 const gameScreen = document.getElementById("gameScreen");
+const boardWrapper = document.getElementById("boardWrapper");
+const mobileBoardStage = document.getElementById("mobileBoardStage");
 const fullscreenToggle = document.getElementById("fullscreenToggle");
 const mobileSettingsBack = document.getElementById("mobileSettingsBack");
 const mobileGameAction = document.getElementById("mobileGameAction");
 const resumeSavedButton = document.getElementById("resumeSavedButton");
-const resumeConfirmBackdrop = document.getElementById("resumeConfirmBackdrop");
-const resumeDecline = document.getElementById("resumeDecline");
-const resumeAccept = document.getElementById("resumeAccept");
-const resumeProgress = document.getElementById("resumeProgress");
 let mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false;
 const screenController = window.AndisMobileLayout?.createScreenController?.({
     setupScreen,
@@ -41,6 +38,12 @@ const screenController = window.AndisMobileLayout?.createScreenController?.({
     body: document.body
 });
 screenController?.applyMode(mobilePrototype, false);
+const boardStageController = window.AndisMobileLayout?.createBoardStageController?.({
+    board: boardWrapper,
+    stage: mobileBoardStage,
+    body: document.body
+});
+boardStageController?.apply(mobilePrototype);
 const fullscreenController = screenController?.bindFullscreen?.({
     button: fullscreenToggle,
     isMobile: () => mobilePrototype
@@ -69,14 +72,47 @@ function stabilizeFullscreenBoard() {
 window.AndisBoardLayout?.bindResponsiveBoardLayout(stabilizeFullscreenBoard);
 screenController?.watchResponsiveMode?.((isMobile) => {
     mobilePrototype = isMobile;
+    boardStageController?.apply(isMobile);
+    updateResumeAction();
 });
 
+function normalizeFullscreenLabel() {
+    if (!fullscreenToggle) return;
+    const active = Boolean(document.fullscreenElement);
+    fullscreenToggle.textContent = active ? "Vollbild aus" : "Vollbild";
+}
+normalizeFullscreenLabel();
+document.addEventListener("fullscreenchange", normalizeFullscreenLabel);
+
+function animateMobileAdaptiveStrength() {
+    if (!mobilePrototype
+        || !settingsStrengthPanel.classList.contains("active")
+        || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const strength = Math.max(10, Math.min(100, Number(getAdaptiveStrength()) || 35));
+    if (!gameScreen.hidden) window.FoundryAdaptiveStrength.set(settingsStrengthBar, strength, true);
+}
+
+let adaptiveStrengthIntroPending = false;
 function updateAdaptiveStrengthUI(strength = getAdaptiveStrength()) {
-    const visible = vsComputer && botType === "adaptive";
-    settingsStrengthPanel.hidden = !visible;
-    if (!visible) return;
-    settingsStrengthValue.textContent = `${Math.round(strength)}%`;
-    settingsStrengthBar.style.width = `${Math.max(1, Math.min(100, strength))}%`;
+    const active = vsComputer && botType === "adaptive";
+    const wasActive = settingsStrengthPanel.classList.contains("active");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gameScreenVisible = !gameScreen.hidden;
+    if (active && mobilePrototype && !gameScreenVisible) adaptiveStrengthIntroPending = true;
+    if (!active) adaptiveStrengthIntroPending = false;
+    const shouldAnimate = active && !reducedMotion && (
+        (!wasActive && (!mobilePrototype || gameScreenVisible))
+        || (adaptiveStrengthIntroPending && gameScreenVisible)
+    );
+    settingsStrengthPanel.classList.toggle("active", active);
+    settingsStrengthPanel.setAttribute("aria-hidden", String(!active));
+    if (!active) return;
+    const clampedStrength = Math.max(10, Math.min(100, Number(strength) || 35));
+    if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
+    settingsStrengthTrack.setAttribute("aria-valuenow", String(Math.round(clampedStrength)));
+    window.FoundryAdaptiveStrength.set(settingsStrengthBar, clampedStrength, shouldAnimate);
+    settingsStrengthValue.textContent = `${Math.round(clampedStrength)}%`;
 }
 window.updateOthelloAdaptiveStrengthUI = updateAdaptiveStrengthUI;
 
@@ -84,7 +120,7 @@ function updateBotLevelUI() {
     settingsOpponentRow.classList.remove("disabled");
     settingsBotLevelButton.disabled = !vsComputer;
     settingsBotLevelButton.classList.toggle("button-disabled", settingsBotLevelButton.disabled);
-    settingsBotLevelButton.textContent = vsComputer ? BOT_LEVELS[botLevelIndex] : "2 Spieler Modus";
+    settingsBotLevelButton.textContent = vsComputer ? `Bot – ${BOT_LEVELS[botLevelIndex]}` : "2 Spieler lokal";
     botType = botLevelIndex === 4 ? "adaptive" : "manual";
     const adaptiveEnabled = vsComputer && botType === "adaptive";
     settingsAdaptSpeedButton.disabled = !adaptiveEnabled;
@@ -101,16 +137,24 @@ function updateMatchModeUI() {
 window.setOthelloMatchSettingsLocked = function (locked) {
     settingsPanel.classList.toggle("disabled", locked);
     settingsModeButton.disabled = locked;
-    settingsMoveHintsButton.disabled = locked;
     settingsMatchButton.disabled = locked;
     settingsBotLevelButton.disabled = locked || !vsComputer;
     settingsAdaptSpeedButton.disabled = locked || !vsComputer || botType !== "adaptive";
-    [settingsModeButton, settingsMoveHintsButton, settingsMatchButton, settingsBotLevelButton, settingsAdaptSpeedButton]
+    [settingsModeButton, settingsMatchButton, settingsBotLevelButton, settingsAdaptSpeedButton]
         .forEach(button => button.classList.toggle("button-disabled", button.disabled));
 };
 
 settingsStartButton.addEventListener("click", () => {
     window.AndisSound?.playUiClick?.(0.22);
+    if (savedPreviewState && !gameStarted) {
+        const previousRect = startBtn.getBoundingClientRect();
+        OthelloStorage.clear();
+        savedPreviewState = null;
+        resetGame();
+        updateResumeAction();
+        moveStartButtonToCenter(previousRect);
+        return;
+    }
     if (gameStarted && !gameOver) {
         resetGame();
         OthelloStorage.clear();
@@ -127,12 +171,6 @@ settingsModeButton.addEventListener("click", () => {
     settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
     updateBotLevelUI();
     updateScoreLabels();
-});
-settingsMoveHintsButton.addEventListener("click", () => {
-    if (gameStarted && !gameOver) return;
-    window.AndisSound?.playUiClick?.(0.22);
-    showMoveHints = !showMoveHints;
-    settingsMoveHintsButton.textContent = showMoveHints ? "Ein" : "Aus";
 });
 settingsMatchButton.addEventListener("click", () => {
     if (gameStarted && !gameOver) return;
@@ -159,17 +197,24 @@ updateMatchModeUI();
 
 const startBtn = document.getElementById("startBtn");
 const modeBtn = document.getElementById("modeBtn");
-const moveHintsBtn = document.getElementById("moveHintsBtn");
 const botLevelBtn = document.getElementById("botLevelBtn");
 const adaptSpeedBtn = document.getElementById("adaptSpeedBtn");
 const settingsPanel = document.getElementById("settingsPanel");
-const scoreBlackEl = document.getElementById("scoreBlack");
-const scoreWhiteEl = document.getElementById("scoreWhite");
+const scorePlayer1El = document.getElementById("scorePlayer1");
+const scorePlayer2El = document.getElementById("scorePlayer2");
+const scorePlayer1Label = document.getElementById("scorePlayer1Label");
+const scorePlayer2Label = document.getElementById("scorePlayer2Label");
+const scorePlayer1Card = document.getElementById("scorePlayer1Card");
+const scorePlayer2Card = document.getElementById("scorePlayer2Card");
+const scorePlayer1Marker = document.getElementById("scorePlayer1Marker");
+const scorePlayer2Marker = document.getElementById("scorePlayer2Marker");
+const scoreboard = document.getElementById("scoreboard");
 const matchScoreEl = document.getElementById("matchScore");
 const statusEl = document.getElementById("status");
 const matchLineEl = document.getElementById("matchLine");
 const adaptiveStrengthPanel = document.getElementById("adaptiveStrengthPanel");
 const adaptiveStrengthValue = document.getElementById("adaptiveStrengthValue");
+const adaptiveStrengthTrack = document.getElementById("adaptiveStrengthTrack");
 const adaptiveStrengthBar = document.getElementById("adaptiveStrengthBar");
 
 function getMatchMode() {
@@ -201,11 +246,13 @@ function updateMatchInfo() {
     if (getMatchMode() === 0) {
         matchLineEl.textContent = "Einzelrunde";
         matchScoreEl.hidden = true;
+        scoreboard.classList.remove("has-match");
         return;
     }
     matchScoreEl.textContent = `${matchWins.playerOne}:${matchWins.playerTwo}`;
     matchScoreEl.hidden = false;
-    matchLineEl.textContent = `Abwechselnd - Runde ${matchRound} - Match ${matchWins.playerOne}:${matchWins.playerTwo}`;
+    scoreboard.classList.add("has-match");
+    matchLineEl.textContent = `Abwechselnd · Runde ${matchRound}`;
 }
 
 let board = [];
@@ -225,8 +272,7 @@ let gameToken = 0;
 let keyboardRow = 3;
 let keyboardCol = 3;
 let pendingTransitionKind = null;
-let resumePreviouslyFocused = null;
-let pendingSavedState = null;
+let savedPreviewState = null;
 let savedInSetup = false;
 let leavingToMenu = false;
 let returningToSetup = false;
@@ -259,13 +305,10 @@ function createSavedState() {
             vsComputer,
             botLevelIndex,
             adaptSpeedIndex,
-            showMoveHints,
             matchModeIndex,
             botType
         },
         status: statusEl?.textContent || "",
-        scoreBlack: Number(scoreBlackEl?.textContent) || 0,
-        scoreWhite: Number(scoreWhiteEl?.textContent) || 0
     };
 }
 
@@ -305,12 +348,41 @@ function saveCurrentGame() {
 
 function updateResumeAction() {
     const saved = OthelloStorage.load();
-    resumeSavedButton.hidden = !mobilePrototype || !isValidSavedState(saved);
+    const available = !gameStarted && isValidSavedState(saved) && !saved.gameOver;
+    resumeSavedButton.hidden = !available;
+    setupScreen.classList.toggle("has-saved-game", available);
+    if (!gameStarted) startBtn.textContent = available ? "Neues Spiel" : "Jetzt spielen";
+    if (savedPreviewState && !available) savedPreviewState = null;
+}
+
+function updateSavedPreviewPresentation(saved) {
+    savedPreviewState = saved ? saved : null;
+    boardWrapper.classList.toggle("is-locked", Boolean(savedPreviewState) || !gameStarted);
+    boardWrapper.dataset.previewLabel = savedPreviewState
+        ? "Vorschau: gespeichertes Spiel"
+        : "Vorschau – Spiel noch nicht gestartet";
+    boardWrapper.setAttribute("aria-label", savedPreviewState
+        ? "Gespeicherter Othello-Spielstand als gesperrte Vorschau"
+        : gameStarted ? "Othello-Spielbrett, aktive Partie" : "Othello-Startposition als gesperrte Vorschau");
+}
+
+function moveStartButtonToCenter(previousRect) {
+    if (!previousRect || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    requestAnimationFrame(() => {
+        const currentRect = startBtn.getBoundingClientRect();
+        const distance = previousRect.left + previousRect.width / 2 - (currentRect.left + currentRect.width / 2);
+        if (Math.abs(distance) < 1) return;
+        startBtn.animate([
+            { transform: `translateX(${distance}px)` },
+            { transform: "translateX(0)" }
+        ], { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)" });
+    });
 }
 
 function initGame() {
     cancelPendingTurnTimers();
     savedInSetup = false;
+    savedPreviewState = null;
     returningToSetup = false;
     pendingTransitionKind = null;
     const token = gameToken;
@@ -338,12 +410,11 @@ function initGame() {
     gameOver = false;
     gameStarted = true;
     document.body.classList.add("game-active");
+    updateSavedPreviewPresentation(null);
     turnTransitionActive = false;
     boardEl.classList.remove("disabled");
     boardEl.tabIndex = 0;
-    // settingsPanel.classList.add("disabled"); // NICHT sperren wegen Abbrechen
-modeBtn.classList.add("disabled"); // nur Modus sperren
-moveHintsBtn.classList.add("disabled"); // nur Zughilfe sperren
+    modeBtn.classList.add("disabled");
     renderBoard();
     updateScore();
     updateTurnStatus();
@@ -362,12 +433,13 @@ moveHintsBtn.classList.add("disabled"); // nur Zughilfe sperren
             : typeof getOthelloBotThinkTime === "function"
             ? getOthelloBotThinkTime(botLevelIndex + 1, currentPlayer)
             : 300;
-        const openingDelay = window.getBotMoveDelay(openingThinkTime, true);
+        const openingBudget = window.createBotThinkBudget(window.getBotMoveDelay(openingThinkTime, true));
+        const openingMove = chooseBotMove();
         botMoveTimer = setTimeout(() => {
             botMoveTimer = null;
             if (token !== gameToken || !gameStarted || gameOver) return;
-            botMove(token);
-        }, openingDelay);
+            botMove(token, openingMove);
+        }, openingBudget.remaining());
     }
     saveCurrentGame();
 }
@@ -406,8 +478,8 @@ function resetGame() {
     cancelPendingTurnTimers();
     savedInSetup = false;
     returningToSetup = false;
-    [scoreBlackEl.parentElement, scoreWhiteEl.parentElement].forEach(element => element.classList.remove("winner"));
-    board = Array(8).fill(null).map(() => Array(8).fill(null));
+    [scorePlayer1Card, scorePlayer2Card].forEach(element => element.classList.remove("winner"));
+    board = createInitialBoard();
     keyboardRow = 3;
     keyboardCol = 3;
     gameStarted = false;
@@ -416,12 +488,11 @@ function resetGame() {
     turnTransitionActive = false;
     boardEl.classList.add("disabled");
     boardEl.tabIndex = -1;
-modeBtn.classList.remove("disabled"); // nur Modus wieder frei
-moveHintsBtn.classList.remove("disabled"); // nur Zughilfe wieder frei
+    modeBtn.classList.remove("disabled");
     playerOneColor = "black";
     renderBoard();
     updateScore();
-    statusEl.textContent = "Klick 'Jetzt spielen' um zu starten";
+    statusEl.textContent = "Spielstart";
     startBtn.textContent = "Jetzt spielen";
     if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
     lastMoveWasPressure = false;
@@ -433,6 +504,16 @@ moveHintsBtn.classList.remove("disabled"); // nur Zughilfe wieder frei
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
         window.setOthelloMatchSettingsLocked(false);
     }
+    updateSavedPreviewPresentation(null);
+}
+
+function createInitialBoard() {
+    const initial = Array(8).fill(null).map(() => Array(8).fill(null));
+    initial[3][3] = "white";
+    initial[3][4] = "black";
+    initial[4][3] = "black";
+    initial[4][4] = "white";
+    return initial;
 }
 
 function showSetupScreen() {
@@ -443,6 +524,7 @@ function showSetupScreen() {
 function showGameScreen() {
     if (!mobilePrototype) return;
     screenController?.showGame();
+    animateMobileAdaptiveStrength();
     fullscreenController?.requestIfChosen();
 }
 
@@ -450,15 +532,15 @@ function showSetupAfterSavedGame() {
     cancelPendingTurnTimers();
     document.body.classList.remove("game-active");
     gameStarted = false;
-    gameOver = true;
-    matchInProgress = false;
+    gameOver = false;
     turnTransitionActive = false;
+    savedPreviewState = OthelloStorage.load();
     boardEl.classList.add("disabled");
     boardEl.tabIndex = -1;
-    startBtn.textContent = "Jetzt spielen";
+    updateSavedPreviewPresentation(savedPreviewState);
     if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
-        window.setOthelloMatchSettingsLocked(false);
+        window.setOthelloMatchSettingsLocked(Boolean(savedPreviewState));
     }
     if (mobilePrototype) screenController?.showSetup();
     updateResumeAction();
@@ -515,19 +597,19 @@ function restoreSavedGame(saved) {
     if (!isValidSavedState(saved)) return false;
     cancelPendingTurnTimers();
     savedInSetup = false;
+    savedPreviewState = null;
     returningToSetup = false;
     leavingToMenu = false;
 
     vsComputer = Boolean(saved.settings.vsComputer);
     botLevelIndex = saved.settings.botLevelIndex;
     adaptSpeedIndex = saved.settings.adaptSpeedIndex;
-    showMoveHints = Boolean(saved.settings.showMoveHints);
     matchModeIndex = saved.settings.matchModeIndex;
     botType = saved.settings.botType === "manual" ? "manual" : "adaptive";
     settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
-    settingsMoveHintsButton.textContent = showMoveHints ? "Ein" : "Aus";
     updateBotLevelUI();
     updateMatchModeUI();
+    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
 
     board = saved.board.map(row => row.slice());
     currentPlayer = saved.currentPlayer;
@@ -549,16 +631,21 @@ function restoreSavedGame(saved) {
     keyboardCol = Math.max(0, Math.min(7, Number(saved.keyboardCol) || 0));
 
     document.body.classList.add("game-active");
+    updateSavedPreviewPresentation(null);
     boardEl.classList.toggle("disabled", gameOver || !gameStarted);
     boardEl.tabIndex = gameOver || !gameStarted || turnTransitionActive ? -1 : 0;
     renderBoard();
     updateScore();
     statusEl.textContent = saved.status || `${getColorLabel(currentPlayer)} am Zug – ${getPlayerLabel(currentPlayer)}`;
     updateMatchInfo();
-    startBtn.textContent = getMatchMode() > 0 ? "Match beenden" : "Spiel abbrechen";
-    if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
+    const nextRoundAvailable = gameOver && matchInProgress && getMatchMode() > 0;
+    const actionLabel = gameOver
+        ? (nextRoundAvailable ? "Nächste Runde" : "Neues Spiel")
+        : (getMatchMode() > 0 ? "Match beenden" : "Spiel abbrechen");
+    startBtn.textContent = actionLabel;
+    if (mobileGameAction) mobileGameAction.textContent = actionLabel;
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
-        window.setOthelloMatchSettingsLocked(true);
+        window.setOthelloMatchSettingsLocked(!gameOver || nextRoundAvailable);
     }
     if (mobilePrototype) showGameScreen();
     updateResumeAction();
@@ -574,6 +661,46 @@ function restoreSavedGame(saved) {
         continueTurnAfterTransition();
     }
     saveCurrentGame();
+    return true;
+}
+
+function showSavedPreview(saved) {
+    if (!isValidSavedState(saved)) return false;
+    cancelPendingTurnTimers();
+    savedInSetup = true;
+    savedPreviewState = saved;
+    vsComputer = Boolean(saved.settings.vsComputer);
+    botLevelIndex = saved.settings.botLevelIndex;
+    adaptSpeedIndex = saved.settings.adaptSpeedIndex;
+    matchModeIndex = saved.settings.matchModeIndex;
+    botType = saved.settings.botType === "manual" ? "manual" : "adaptive";
+    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
+    updateBotLevelUI();
+    updateMatchModeUI();
+
+    board = saved.board.map(row => row.slice());
+    currentPlayer = saved.currentPlayer;
+    playerOneColor = saved.playerOneColor === "white" ? "white" : "black";
+    matchRound = Math.max(1, Number(saved.matchRound) || 1);
+    matchWins = {
+        playerOne: Math.max(0, Number(saved.matchWins?.playerOne) || 0),
+        playerTwo: Math.max(0, Number(saved.matchWins?.playerTwo) || 0)
+    };
+    matchInProgress = Boolean(saved.matchInProgress);
+    gameStarted = false;
+    gameOver = false;
+    turnTransitionActive = false;
+    boardEl.classList.add("disabled");
+    boardEl.tabIndex = -1;
+    document.body.classList.remove("game-active");
+    updateSavedPreviewPresentation(saved);
+    updateScore();
+    statusEl.textContent = saved.status || `${getColorLabel(currentPlayer)} am Zug – ${getPlayerLabel(currentPlayer)}`;
+    updateMatchInfo();
+    if (typeof window.setOthelloMatchSettingsLocked === "function") {
+        window.setOthelloMatchSettingsLocked(true);
+    }
+    updateResumeAction();
     return true;
 }
 
@@ -594,6 +721,7 @@ mobileGameAction?.addEventListener("click", () => {
 });
 
 function renderBoard() {
+    boardEl.setAttribute("aria-disabled", String(!gameStarted || gameOver));
     boardEl.innerHTML = "";
     const humanMayMove = isHumanTurn() && !turnTransitionActive;
     const validMoves = (gameStarted && !gameOver && humanMayMove)
@@ -615,7 +743,7 @@ function renderBoard() {
                 const piece = document.createElement("div");
                 piece.className = `piece ${board[r][c]}`;
                 cell.appendChild(piece);
-            } else if(showMoveHints && validMoves.some(m => m.r === r && m.c === c)) {
+            } else if(validMoves.some(m => m.r === r && m.c === c)) {
                 cell.classList.add("valid");
             }
             boardEl.appendChild(cell);
@@ -706,14 +834,23 @@ function updateScore() {
         if(cell === "black") black++;
         if(cell === "white") white++;
     });
-    scoreBlackEl.textContent = black;
-    scoreWhiteEl.textContent = white;
+    const playerOneCount = playerOneColor === "black" ? black : white;
+    const playerTwoCount = playerOneColor === "black" ? white : black;
+    scorePlayer1El.textContent = playerOneCount;
+    scorePlayer2El.textContent = playerTwoCount;
     updateScoreLabels();
 }
 
 function updateScoreLabels() {
-    document.getElementById("scoreBlackLabel").textContent = getPlayerLabel("black");
-    document.getElementById("scoreWhiteLabel").textContent = getPlayerLabel("white");
+    const playerTwoColor = otherColor(playerOneColor);
+    scorePlayer1Label.textContent = getPlayerLabel(playerOneColor);
+    scorePlayer2Label.textContent = getPlayerLabel(playerTwoColor);
+    scorePlayer1Card.classList.toggle("score-black", playerOneColor === "black");
+    scorePlayer1Card.classList.toggle("score-white", playerOneColor === "white");
+    scorePlayer2Card.classList.toggle("score-black", playerTwoColor === "black");
+    scorePlayer2Card.classList.toggle("score-white", playerTwoColor === "white");
+    scorePlayer1Marker.setAttribute("aria-label", playerOneColor === "black" ? "Schwarzer Stein" : "Weißer Stein");
+    scorePlayer2Marker.setAttribute("aria-label", playerTwoColor === "black" ? "Schwarzer Stein" : "Weißer Stein");
 }
 
 function continueTurnAfterTransition() {
@@ -735,11 +872,13 @@ function continueTurnAfterTransition() {
                 ? getOthelloBotThinkTime(botLevelIndex + 1, botColor)
                 : 300;
             const token = gameToken;
+            const thinkBudget = window.createBotThinkBudget(window.getBotMoveDelay(thinkTime, false));
+            const plannedMove = chooseBotMove();
             botMoveTimer = setTimeout(() => {
                 botMoveTimer = null;
                 if (token !== gameToken || !gameStarted || gameOver) return;
-                botMove(token);
-            }, thinkTime);
+                botMove(token, plannedMove);
+            }, thinkBudget.remaining());
         }
     }
     saveCurrentGame();
@@ -781,7 +920,19 @@ function nextTurn() { // NEU: Zentrale Funktion für Spielerwechsel + Bot
     continueTurnAfterTransition();
 }
 
-function botMove(token = gameToken) { // Bot zieht und ruft dann nextTurn
+function chooseBotMove() {
+    const botColor = getBotColor();
+    const moves = getAllValidMoves(botColor);
+    if (!moves.length) return null;
+    const move = botType === "adaptive"
+        ? getAdaptiveBotMove(board, botColor, window.othelloPlayerProfile)
+        : getOthelloBotMove(botLevelIndex + 1, botColor);
+    return move && moves.some(candidate => candidate.r === move.r && candidate.c === move.c)
+        ? move
+        : moves[Math.floor(Math.random() * moves.length)];
+}
+
+function botMove(token = gameToken, plannedMove = null) { // Bot zieht und ruft dann nextTurn
     if (token !== gameToken || !gameStarted || gameOver) return;
     const botColor = getBotColor();
     const moves = getAllValidMoves(botColor);
@@ -789,11 +940,8 @@ function botMove(token = gameToken) { // Bot zieht und ruft dann nextTurn
         nextTurn(); // Falls doch kein Zug da ist
         return;
     }
-    const m = botType === "adaptive"
-        ? getAdaptiveBotMove(board, botColor, window.othelloPlayerProfile)
-        : getOthelloBotMove(botLevelIndex + 1, botColor);
-    const selectedMove = m && moves.some(move => move.r === m.r && move.c === m.c)
-        ? m
+    const selectedMove = plannedMove && moves.some(move => move.r === plannedMove.r && move.c === plannedMove.c)
+        ? plannedMove
         : moves[Math.floor(Math.random() * moves.length)];
     const result = makeMove(selectedMove.r, selectedMove.c, botColor);
     if (!result) {
@@ -828,6 +976,7 @@ function checkGameOver() {
 function endGame() {
     if (gameOver) return;
     gameOver = true;
+    boardEl.setAttribute("aria-disabled", "true");
     document.body.classList.add("game-active");
     boardEl.tabIndex = -1;
     cancelPendingTurnTimers();
@@ -837,16 +986,15 @@ function endGame() {
     boardEl.classList.add("disabled");
     settingsPanel.classList.remove("disabled"); // WICHTIG: wieder freigeben
     modeBtn.classList.remove("disabled");
-    moveHintsBtn.classList.remove("disabled");
     startBtn.textContent = "Jetzt spielen";
 
-    let black = parseInt(scoreBlackEl.textContent);
-    let white = parseInt(scoreWhiteEl.textContent);
-
-    let winner = black > white? "Schwarz gewinnt!" : white > black? "Weiß gewinnt!" : "Unentschieden!";
-    scoreBlackEl.parentElement.classList.toggle("winner", black > white);
-    scoreWhiteEl.parentElement.classList.toggle("winner", white > black);
+    let black = board.flat().filter(cell => cell === "black").length;
+    let white = board.flat().filter(cell => cell === "white").length;
     const roundWinnerColor = black > white ? "black" : white > black ? "white" : null;
+    const winnerParticipant = roundWinnerColor === playerOneColor ? "Spieler 1" : vsComputer ? "Bot" : "Spieler 2";
+    const winner = roundWinnerColor ? `${winnerParticipant} (${getColorLabel(roundWinnerColor)}) hat gewonnen` : "Unentschieden";
+    scorePlayer1Card.classList.toggle("winner", roundWinnerColor === playerOneColor);
+    scorePlayer2Card.classList.toggle("winner", roundWinnerColor === otherColor(playerOneColor));
     if (window.othelloPlayerProfile && vsComputer && botType === "adaptive") {
         window.othelloPlayerProfile.lastResult = roundWinnerColor === null
             ? "draw"
@@ -859,8 +1007,9 @@ function endGame() {
 
         playerOneColor = otherColor(playerOneColor);
         matchRound += 1;
+        updateScore();
         updateMatchInfo();
-        statusEl.textContent = `Runde beendet: ${winner} - Nächste Runde starten`;
+        statusEl.textContent = `Runde beendet: ${winner}`;
         startBtn.textContent = "Nächste Runde";
         if (mobileGameAction) mobileGameAction.textContent = "Nächste Runde";
         if (typeof window.setOthelloMatchSettingsLocked === "function") {
@@ -869,7 +1018,7 @@ function endGame() {
         saveCurrentGame();
         return;
     }
-    statusEl.textContent = `Spiel vorbei! ${winner} ${black}:${white}`;
+    statusEl.textContent = `${winner} · ${black}:${white}`;
     startBtn.textContent = "Neues Spiel";
     if (mobileGameAction) mobileGameAction.textContent = "Neues Spiel";
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
@@ -942,59 +1091,6 @@ boardEl.addEventListener("click", (e) => {
 
 resetGame();
 
-function closeResumeConfirm() {
-    resumeConfirmBackdrop.hidden = true;
-    pendingSavedState = null;
-    resumePreviouslyFocused?.focus?.({ preventScroll: true });
-    resumePreviouslyFocused = null;
-}
-
-function requestResume(saved) {
-    pendingSavedState = saved;
-    resumePreviouslyFocused = document.activeElement;
-    const filled = saved.board.flat().filter(Boolean).length;
-    const modeText = saved.settings.vsComputer ? "Gegen den Bot" : "2 Spieler";
-    resumeProgress.textContent = `${modeText} · ${filled} belegte Felder · Runde ${saved.matchRound || 1}`;
-    resumeConfirmBackdrop.hidden = false;
-    resumeAccept.focus();
-}
-
-resumeDecline?.addEventListener("click", () => {
-    window.AndisSound?.playUiClick?.(0.22);
-    closeResumeConfirm();
-    OthelloStorage.clear();
-    updateResumeAction();
-    settingsModeButton.focus({ preventScroll: true });
-});
-
-resumeAccept?.addEventListener("click", () => {
-    window.AndisSound?.playUiClick?.(0.22);
-    const saved = pendingSavedState;
-    closeResumeConfirm();
-    restoreSavedGame(saved);
-});
-
-resumeConfirmBackdrop?.addEventListener("click", event => {
-    if (event.target === resumeConfirmBackdrop) closeResumeConfirm();
-});
-
-document.addEventListener("keydown", event => {
-    if (!resumeConfirmBackdrop || resumeConfirmBackdrop.hidden) return;
-    if (event.key === "Escape") {
-        event.preventDefault();
-        closeResumeConfirm();
-        return;
-    }
-    if (event.key !== "Tab") return;
-    const focusable = [resumeDecline, resumeAccept].filter(Boolean);
-    const currentIndex = focusable.indexOf(document.activeElement);
-    const nextIndex = event.shiftKey
-        ? (currentIndex <= 0 ? focusable.length - 1 : currentIndex - 1)
-        : (currentIndex === focusable.length - 1 ? 0 : currentIndex + 1);
-    event.preventDefault();
-    focusable[nextIndex]?.focus();
-});
-
 function saveOnPageExit() { if (hasSavableGame()) saveCurrentGame(); }
 window.addEventListener("beforeunload", saveOnPageExit);
 
@@ -1031,6 +1127,6 @@ updateResumeAction();
 const savedOthello = OthelloStorage.load();
 const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
 if (isValidSavedState(savedOthello)) {
-    if (returnedFromGuide) restoreSavedGame(savedOthello);
-    else requestResume(savedOthello);
+    if (returnedFromGuide || savedOthello.gameOver) restoreSavedGame(savedOthello);
+    else showSavedPreview(savedOthello);
 }

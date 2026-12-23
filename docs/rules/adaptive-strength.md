@@ -17,7 +17,7 @@ Die Kurve steigt unten sanft an und blendet den Referenzmodus oben weich ein. Es
 ## Verbindlicher Startwert
 
 - Jeder adaptive Bot startet bei `35%` adaptiver Herausforderung.
-- Der Startwert gilt für die adaptiven Bots aller sechs Bot-Spiele.
+- Der Startwert gilt für die adaptiven Bots aller sieben Bot-Spiele: 4 Gewinnt, Abalone, Deutsche Dame, Mühle, Othello, Quarto und Tic-Tac-Toe.
 - Der Wert `35%` beschreibt die anfängliche Herausforderung, nicht exakt die verwendete Rechenleistung.
 - Manuelle Bots und ihre festen Level werden dadurch nicht verändert.
 

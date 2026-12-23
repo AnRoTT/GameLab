@@ -2,6 +2,7 @@
     "use strict";
 
     let timer = null;
+    const pendingActions = new Set();
 
     function ensureNotice() {
         let notice = document.getElementById("savedGameNotice");
@@ -20,6 +21,8 @@
     function hide() {
         if (timer) window.clearTimeout(timer);
         timer = null;
+        for (const action of pendingActions) window.clearTimeout(action);
+        pendingActions.clear();
         const notice = document.getElementById("savedGameNotice");
         if (notice) notice.hidden = true;
     }
@@ -32,8 +35,14 @@
         timer = window.setTimeout(() => {
             timer = null;
             notice.hidden = true;
-            onComplete?.();
         }, duration);
+        if (typeof onComplete === "function") {
+            const action = window.setTimeout(() => {
+                pendingActions.delete(action);
+                onComplete();
+            }, duration);
+            pendingActions.add(action);
+        }
     }
 
     root.AndisSavedGameNotice = Object.freeze({ show, hide });

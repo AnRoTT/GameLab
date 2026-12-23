@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Abalone</title>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="style.css?v=20261223-foundry-adaptive">
+    <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry">
+    <link rel="stylesheet" href="mobile-board-layout.css?v=20261218-mobile-split-central">
+    <link rel="stylesheet" href="../Shared/savedGameNotice.css">
+</head>
+<body class="game-page game-abalone foundry-design" data-mobile-orientation="both" data-game-storage="AbaloneStorage" data-adaptive-bot="AbaloneAdaptiveBot" data-profile-ui="updateAbaloneAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-abalone-adaptive-v1 andis-game-foundry-abalone-player-profile-v1">
+    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Abalone">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">??</span>
+    <button id="backIcon" class="secondary-button" type="button" style="display:none">Menü</button>
+
+    <main class="app">
+        <div class="desktop-stage">
+            <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
+                <h1 id="setupTitle" class="game-title">Abalone</h1>
+                <div class="settings foundry-settings-card">
+                    <div class="setting-row"><span>Spieler</span><button id="modeButton" class="setting-value" type="button">2 Spieler</button></div>
+                    <div class="setting-row"><span>Match</span><button id="matchButton" class="setting-value" type="button">Einzelrunde</button></div>
+                    <div class="setting-row"><span>Gegner</span><button id="botLevelButton" class="setting-value cycle-button" type="button" disabled>Anfänger</button></div>
+                    <div class="setting-row"><span>Anpassung</span><button id="adaptiveSpeedButton" class="setting-value" type="button" disabled>Folgt später</button></div>
+                </div>
+                <div class="game-actions">
+                    <button id="startButton" class="primary-button" type="button">Jetzt spielen</button>
+                    <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
+                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
+                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+                    </div>
+                </div>
+            </section>
+    
+            <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
+                <header class="game-screen-header">
+                    <button id="mobileSettingsBack" class="mobile-settings-back" type="button">← Zurück</button>
+                    <h1 class="game-title">Abalone</h1>
+                    <div class="game-screen-controls"><button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button">Vollbild</button></div>
+                </header>
+                <div class="game-side-panel">
+                    <div class="game-info foundry-info-card foundry-game-badge">
+                        <div id="status" class="status"></div>
+                        <div id="matchLine" class="match-line" aria-live="polite">Einzelrunde</div>
+                        <div class="scoreboard" role="group" aria-label="Verbleibende Kugeln pro Spieler">
+                            <div id="scorePlayer1" class="score score-player score-black foundry-player-score" role="group">
+                                <i class="score-marker" aria-hidden="true"></i><span id="labelPlayer1">Spieler 1</span><b id="countPlayer1">14</b>
+                            </div>
+                            <div id="matchScore" class="match-score" aria-label="Matchstand nach Spielerreihenfolge" hidden><b id="matchWins" aria-label="Spieler 1 zu Spieler 2">0 : 0</b></div>
+                            <div id="scorePlayer2" class="score score-player score-white foundry-player-score" role="group">
+                                <i class="score-marker" aria-hidden="true"></i><span id="labelPlayer2">Spieler 2</span><b id="countPlayer2">14</b>
+                            </div>
+                        </div>
+                        <div id="adaptivePanel" class="adaptive-panel" aria-live="polite" aria-hidden="true">
+                            <div class="adaptive-strength-row">
+                                <span>Adaptive Spielstärke</span>
+                                <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielstärke" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35"><span id="adaptiveStrengthFill"></span></div>
+                                <strong id="adaptiveStrengthValue">—</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mobile-game-actions"><button id="cancelButton" class="primary-button" type="button">Spiel abbrechen</button></div>
+                </div>
+                <div class="board-shell foundry-preview-shell is-locked" aria-label="Spielbrett-Vorschau, vor Spielstart gesperrt">
+                    <div class="board" aria-hidden="true">
+                        <span class="board-seam seam-top-left"></span><span class="board-seam seam-top-right"></span>
+                        <span class="board-seam seam-right"></span><span class="board-seam seam-bottom-right"></span>
+                        <span class="board-seam seam-bottom-left"></span><span class="board-seam seam-left"></span>
+                        <span class="capture-slot slot-top" data-edge="top" aria-label="Obere Fangrinne"></span><span class="capture-slot slot-top-right" data-edge="topRight" aria-label="Obere rechte Fangrinne"></span>
+                        <span class="capture-slot slot-bottom-right" data-edge="bottomRight" aria-label="Untere rechte Fangrinne"></span><span class="capture-slot slot-bottom" data-edge="bottom" aria-label="Untere Fangrinne"></span>
+                        <span class="capture-slot slot-bottom-left" data-edge="bottomLeft" aria-label="Untere linke Fangrinne"></span><span class="capture-slot slot-top-left" data-edge="topLeft" aria-label="Obere linke Fangrinne"></span>
+                    </div>
+                    <div id="board" class="holes" role="grid" tabindex="-1" aria-label="Abalone-Spielbrett" aria-disabled="true"></div>
+                </div>
+            </section>
+            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="Spielbrett"></div>
+        </div>
+    </main>
+
+    <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
+    <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen">
+        <h2>Einstellungen</h2>
+        <button id="settingsSound" class="settings-action" type="button">Sound an/aus</button>
+        <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
+    </section>
+    <footer class="footer">Andis Game Foundry | Abalone | by Andreas Rollinger | 2026.12.23</footer>
+
+    <script src="../Shared/soundManager.js"></script>
+    <script src="../Shared/difficultyCore.js"></script>
+    <script src="../Shared/botTiming.js"></script>
+    <script src="../Shared/mobileLayout.js?v=20261218-mobile-split-central"></script>
+    <script src="../Shared/navigationGuard.js"></script>
+    <script src="../Shared/boardLayout.js"></script>
+    <script src="storage.js"></script>
+    <script src="settings.js?v=20261214-blockade-rule"></script>
+    <script src="aiCore.js?v=20261214-blockade-rule"></script>
+    <script src="manuellBot.js"></script>
+    <script src="adaptiveBot.js"></script>
+    <script src="../Shared/savedGameNotice.js"></script>
+    <script src="../Shared/setupActions.js"></script><script src="../Shared/adaptiveStrength.js?v=20261223-foundry-adaptive"></script><script src="game.js?v=20261223-foundry-adaptive"></script>
+    <script src="../Shared/matchConfirm.js"></script>
+    <script src="../Shared/settingsMenu.js"></script>
+    <script src="../Shared/buttonOverflow.js"></script>
+    <script>document.getElementById('backIcon').style.display = new URLSearchParams(location.search).get('menu') === '1' ? 'inline-flex' : 'none';</script>
+</body>
+</html>

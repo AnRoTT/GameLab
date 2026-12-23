@@ -9,14 +9,12 @@
     const difficultyButton = document.getElementById("difficultyButton");
     const startButton = document.getElementById("startButton");
     const resumeSavedButton = document.getElementById("resumeSavedButton");
+    const setupBoardPreview = document.getElementById("setupBoardPreview");
+    const boardWrapper = document.querySelector(".board-wrapper");
     const newPuzzleButton = document.getElementById("newPuzzleButton");
     const newPuzzleConfirmBackdrop = document.getElementById("newPuzzleConfirmBackdrop");
     const newPuzzleCancel = document.getElementById("newPuzzleCancel");
     const newPuzzleConfirm = document.getElementById("newPuzzleConfirm");
-    const resumeConfirmBackdrop = document.getElementById("resumeConfirmBackdrop");
-    const resumeDecline = document.getElementById("resumeDecline");
-    const resumeAccept = document.getElementById("resumeAccept");
-    const resumeProgress = document.getElementById("resumeProgress");
     const customPuzzleTools = document.getElementById("customPuzzleTools");
     const customValidateButton = document.getElementById("customValidateButton");
     const customResetButton = document.getElementById("customResetButton");
@@ -47,7 +45,27 @@
         setupScreen.hidden = false;
         gameScreen.hidden = true;
     }
-    screenController?.watchResponsiveMode?.(isMobile => { mobilePrototype = isMobile; });
+    screenController?.watchResponsiveMode?.(isMobile => {
+        mobilePrototype = isMobile;
+        placeBoardForSetup(!document.body.classList.contains("game-active"));
+    });
+    function placeBoardForSetup(setupPreview) {
+        const gameMain = gameScreen.querySelector(".sudoku-layout");
+        if (mobilePrototype && setupPreview) {
+            setupBoardPreview.appendChild(boardWrapper);
+        } else if (boardWrapper.parentElement !== gameMain) {
+            gameMain.insertBefore(boardWrapper, gameMain.firstElementChild);
+        }
+    }
+    function showSetupPreview() {
+        placeBoardForSetup(true);
+        if (mobilePrototype) screenController?.showSetup?.();
+        else {
+            document.body.classList.remove("game-active");
+            setupScreen.hidden = false;
+            gameScreen.hidden = false;
+        }
+    }
     const fullscreenController = screenController?.bindFullscreen?.({
         button: document.getElementById("fullscreenToggle"),
         isMobile: () => mobilePrototype
@@ -61,8 +79,6 @@
     let undoStack = [];
     let redoStack = [];
     let newPuzzlePreviouslyFocused = null;
-    let resumePreviouslyFocused = null;
-    let pendingSavedState = null;
     let leavingToMenu = false;
     let savedInSetup = false;
     let returningToSetup = false;
@@ -841,16 +857,18 @@ function normalizeLocalIllumination(image) {
     }
 
     function updateSetup() {
+        setupScreen.classList.toggle("has-saved-game", savedInSetup);
         difficultyButton.textContent = customMode ? "Rätsel-Sandkasten" : currentLevel();
         const customEntry = Boolean(state?.mode === "custom" && state.customPhase === "entry");
         const customReady = Boolean(state?.mode === "custom" && state.customPhase === "ready");
+        const emptyStartPreview = Boolean(state?.preview && !state.puzzle?.some(Boolean));
         const readyPreview = customReady || Boolean(state?.preview && state.puzzle?.some(Boolean)
             && state.mode !== "custom");
         const running = Boolean(state && !state.preview && !state.completed && !savedInSetup
             && !customEntry && !customReady);
         const mobileCustomSetup = Boolean(mobilePrototype && customMode && !state);
         const mobileGeneratedSetup = Boolean(mobilePrototype && !customMode && !state);
-        const primaryReady = running || readyPreview || mobileCustomSetup || mobileGeneratedSetup;
+        const primaryReady = running || readyPreview || emptyStartPreview || mobileCustomSetup || mobileGeneratedSetup || savedInSetup;
         difficultyButton.disabled = running;
         difficultyButton.classList.toggle("button-disabled", running);
         startButton.disabled = !primaryReady;
@@ -859,7 +877,7 @@ function normalizeLocalIllumination(image) {
         else if (readyPreview) startButton.textContent = "Jetzt spielen";
         else if (mobileCustomSetup) startButton.textContent = "Rätsel erstellen";
         else if (mobileGeneratedSetup) startButton.textContent = "Neues Rätsel";
-        else startButton.textContent = "Jetzt spielen";
+        else startButton.textContent = "Neues Rätsel";
         const mobileGameAction = document.getElementById("mobileGameAction");
         if (mobileGameAction) {
             mobileGameAction.textContent = readyPreview ? "Jetzt spielen" : running ? "Spiel abbrechen" : "Zurück";
@@ -897,7 +915,11 @@ function normalizeLocalIllumination(image) {
         click();
     });
     function newGame() {
+        const animateSavedAction = !mobilePrototype && savedInSetup
+            && !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+        const previousStartRect = animateSavedAction ? startButton.getBoundingClientRect() : null;
         savedInSetup = false;
+        resumeSavedButton.hidden = true;
         lastImportedGridSource = null;
         lastImportQuality = null;
         clearCustomEntryHint();
@@ -922,6 +944,7 @@ function normalizeLocalIllumination(image) {
         redoStack = [];
         SudokuStorage.save(state);
         if (mobilePrototype) {
+            placeBoardForSetup(false);
             screenController?.showGame?.();
         } else {
             document.body.classList.add("game-active");
@@ -929,11 +952,28 @@ function normalizeLocalIllumination(image) {
             gameScreen.hidden = false;
         }
         render();
+        if (previousStartRect) {
+            requestAnimationFrame(() => {
+                const nextStartRect = startButton.getBoundingClientRect();
+                const offsetX = previousStartRect.left - nextStartRect.left;
+                const offsetY = previousStartRect.top - nextStartRect.top;
+                if (Math.abs(offsetX) > 1 || Math.abs(offsetY) > 1) {
+                    startButton.animate(
+                        [
+                            { transform: `translate(${offsetX}px, ${offsetY}px)` },
+                            { transform: "translate(0, 0)" }
+                        ],
+                        { duration: 280, easing: "cubic-bezier(.2, .8, .25, 1)" }
+                    );
+                }
+            });
+        }
         focusBoard();
     }
 
     function newCustomPuzzle() {
         savedInSetup = false;
+        resumeSavedButton.hidden = true;
         lastImportedGridSource = null;
         lastImportQuality = null;
         showCustomEntryHint();
@@ -982,6 +1022,7 @@ function normalizeLocalIllumination(image) {
         }
         savedInSetup = false;
         if (mobilePrototype) {
+            placeBoardForSetup(false);
             screenController?.showGame?.();
         } else {
             document.body.classList.add("game-active");
@@ -1027,14 +1068,25 @@ function normalizeLocalIllumination(image) {
 
     function updateResumeAction() {
         const saved = SudokuStorage.load();
-        const available = mobilePrototype && isResumableSavedState(saved);
+        const available = savedInSetup && isResumableSavedState(saved);
         resumeSavedButton.hidden = !available;
+        if (available && !state) {
+            state = saved;
+            state.mode = state.mode || "generated";
+            state.notes = state.notes.map(note => Array.isArray(note) ? note : []);
+            state.hintedEntries = Array.isArray(state.hintedEntries) && state.hintedEntries.length === 81
+                ? state.hintedEntries : Array(81).fill(false);
+            savedInSetup = true;
+            placeBoardForSetup(true);
+            render();
+        }
         updateSetup();
     }
 
     function loadSaved(saved) {
         if (!isValidSavedState(saved)) return false;
         savedInSetup = false;
+        resumeSavedButton.hidden = true;
         state = saved;
         state.mode = state.mode || "generated";
         if (state.mode === "custom") state.level = "Rätsel-Sandkasten";
@@ -1054,6 +1106,7 @@ function normalizeLocalIllumination(image) {
         undoStack = [];
         redoStack = [];
         if (mobilePrototype) {
+            placeBoardForSetup(false);
             screenController?.showGame?.();
         } else {
             document.body.classList.add("game-active");
@@ -1162,12 +1215,18 @@ function normalizeLocalIllumination(image) {
         }
         board.classList.toggle("completed", state.completed);
         board.classList.toggle("board-disabled", Boolean(state.preview || savedInSetup));
+        boardWrapper.classList.toggle("is-locked", Boolean(state.preview || savedInSetup));
+        boardWrapper.dataset.previewLabel = savedInSetup
+            ? "Vorschau: gespeichertes Spiel"
+            : state.preview && state.puzzle?.some(Boolean)
+                ? "Vorschau: neues Rätsel"
+                : "Vorschau: Spiel noch nicht gestartet";
         updateSetup();
         updateButtons();
     }
 
     function updateButtons() {
-        const preview = Boolean(state.preview);
+        const preview = Boolean(state.preview || savedInSetup);
         const customEntry = state.mode === "custom" && state.customPhase === "entry";
         document.getElementById("undoButton").disabled = preview || !undoStack.length;
         document.getElementById("redoButton").disabled = preview || !redoStack.length;
@@ -1203,9 +1262,9 @@ function normalizeLocalIllumination(image) {
         [notesButton, document.getElementById("checkButton"), document.getElementById("hintButton"),
             customImportButton, customValidateButton, customResetButton, customSolveButton]
             .forEach(button => {
-                button.disabled = (preview && button !== customResetButton) || button.hidden;
+                button.disabled = (preview && (savedInSetup || button !== customResetButton)) || button.hidden;
             });
-        newPuzzleButton.disabled = !generatedMode || Boolean(
+        newPuzzleButton.disabled = savedInSetup || !generatedMode || Boolean(
             state && !state.preview && !state.completed && !savedInSetup
         );
         newPuzzleButton.classList.toggle("ready-action", generatedMode && !newPuzzleButton.disabled);
@@ -1236,25 +1295,6 @@ function normalizeLocalIllumination(image) {
         newPuzzlePreviouslyFocused = document.activeElement;
         newPuzzleConfirmBackdrop.hidden = false;
         newPuzzleConfirm.focus();
-    }
-
-    function closeResumeConfirm() {
-        resumeConfirmBackdrop.hidden = true;
-        pendingSavedState = null;
-        resumePreviouslyFocused?.focus?.({ preventScroll: true });
-        resumePreviouslyFocused = null;
-    }
-
-    function requestResume(saved) {
-        pendingSavedState = saved;
-        resumePreviouslyFocused = document.activeElement;
-        const editableFields = saved.puzzle.filter(value => !value).length;
-        const enteredFields = saved.values.reduce((count, value, index) =>
-            count + (!saved.puzzle[index] && value ? 1 : 0), 0);
-        const savedLabel = saved.mode === "custom" ? "Rätsel-Sandkasten" : (saved.level || "Sudoku");
-        resumeProgress.textContent = `${savedLabel} · ${enteredFields} von ${editableFields} eigenen Feldern ausgefüllt`;
-        resumeConfirmBackdrop.hidden = false;
-        resumeAccept.focus();
     }
 
     function snapshot() {
@@ -1881,7 +1921,6 @@ function normalizeLocalIllumination(image) {
     }
 
     function showDesktopPreview() {
-        if (mobilePrototype) return;
         clearCustomEntryHint();
         state = {
             preview: customMode ? false : true,
@@ -1903,8 +1942,8 @@ function normalizeLocalIllumination(image) {
         selected = 0;
         undoStack = [];
         redoStack = [];
-        setupScreen.hidden = false;
-        gameScreen.hidden = false;
+        savedInSetup = false;
+        showSetupPreview();
         render();
     }
 
@@ -2352,31 +2391,8 @@ function normalizeLocalIllumination(image) {
         closeNewPuzzleConfirm();
         startNewPuzzleForCurrentMode();
     });
-    resumeDecline.addEventListener("click", () => {
-        click();
-        closeResumeConfirm();
-        SudokuStorage.clear();
-        if (mobilePrototype) {
-            state = null;
-            updateResumeAction();
-        } else {
-            // Das Verwerfen beendet nur den alten Spielstand. Ein neues
-            // Rätsel entsteht erst nach einem ausdrücklichen Start.
-            showDesktopPreview();
-        }
-        difficultyButton.focus({ preventScroll: true });
-    });
-    resumeAccept.addEventListener("click", () => {
-        click();
-        const saved = pendingSavedState;
-        closeResumeConfirm();
-        loadSaved(saved);
-    });
     newPuzzleConfirmBackdrop.addEventListener("click", event => {
         if (event.target === newPuzzleConfirmBackdrop) closeNewPuzzleConfirm();
-    });
-    resumeConfirmBackdrop.addEventListener("click", event => {
-        if (event.target === resumeConfirmBackdrop) closeResumeConfirm();
     });
     document.addEventListener("keydown", event => {
         if (!customImportReview.hidden) {
@@ -2397,22 +2413,8 @@ function normalizeLocalIllumination(image) {
         if (event.key === "Escape" && !newPuzzleConfirmBackdrop.hidden) {
             event.preventDefault();
             closeNewPuzzleConfirm();
-        } else if (event.key === "Escape" && !resumeConfirmBackdrop.hidden) {
-            event.preventDefault();
-            closeResumeConfirm();
         } else if (event.key === "Tab" && !newPuzzleConfirmBackdrop.hidden) {
             const focusable = [newPuzzleCancel, newPuzzleConfirm];
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        } else if (event.key === "Tab" && !resumeConfirmBackdrop.hidden) {
-            const focusable = [resumeDecline, resumeAccept];
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
             if (event.shiftKey && document.activeElement === first) {
@@ -2433,6 +2435,7 @@ function normalizeLocalIllumination(image) {
         returningToSetup = true;
         window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
             returningToSetup = false;
+            placeBoardForSetup(true);
             if (mobilePrototype) {
                 screenController?.showSetup?.();
             } else {
@@ -2450,14 +2453,7 @@ function normalizeLocalIllumination(image) {
         SudokuStorage.clear();
         savedInSetup = false;
         state = null;
-        if (mobilePrototype) {
-            screenController?.showSetup?.();
-        } else {
-            document.body.classList.remove("game-active");
-            setupScreen.hidden = false;
-            gameScreen.hidden = false;
-        }
-        if (!mobilePrototype) showDesktopPreview();
+        showDesktopPreview();
         updateResumeAction();
     }
     startButton.addEventListener("click", () => {
@@ -2535,13 +2531,12 @@ function normalizeLocalIllumination(image) {
         leaveToMenu();
     });
     function saveOnPageExit() {
-        if (state && !state.preview && !state.completed && !savedInSetup && !pendingSavedState) SudokuStorage.save(state);
+        if (state && !state.preview && !state.completed && !savedInSetup) SudokuStorage.save(state);
     }
     window.addEventListener("beforeunload", saveOnPageExit);
 
     updateSetup();
     makeNumberPad();
-    updateResumeAction();
     // Der Einstieg über die Startseite beginnt immer in den Einstellungen.
     // Ein gespeicherter Spielstand wird nicht ungefragt als laufendes Spiel
     // geöffnet. Desktop bleibt dabei die gemeinsame Ein-Seiten-Ansicht und
@@ -2550,13 +2545,15 @@ function normalizeLocalIllumination(image) {
     const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
     if (isResumableSavedState(saved)) {
         if (returnedFromGuide) loadSaved(saved);
-        else requestResume(saved);
-    } else if (saved) {
-        // Ein alter, automatisch erzeugter Setup-Spielstand soll nicht als
-        // laufendes Spiel erscheinen.
-        SudokuStorage.clear();
-        if (!mobilePrototype) showDesktopPreview();
-    } else if (!mobilePrototype) {
+        else {
+            state = saved;
+            savedInSetup = true;
+            showSetupPreview();
+            render();
+            updateResumeAction();
+        }
+    } else {
+        if (saved) SudokuStorage.clear();
         showDesktopPreview();
     }
 })();

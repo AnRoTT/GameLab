@@ -20,6 +20,7 @@
     let historyMarkerActive = false;
     let pendingConfirmedButton = null;
     let pendingConfirmedCallback = null;
+    let confirmedCallback = null;
     let previouslyFocused = null;
 
     function isAbortButton(button) {
@@ -76,6 +77,8 @@
             const button = pendingButton;
             if (historyMarkerActive) {
                 if (pendingConfirmedCallback) {
+                    confirmedCallback = pendingConfirmedCallback;
+                    pendingConfirmedCallback = null;
                     pendingConfirmedButton = null;
                 } else {
                     pendingConfirmedButton = button;
@@ -134,9 +137,10 @@
             button.click();
             bypass = false;
         }
-        if (pendingConfirmedCallback) {
-            const callback = pendingConfirmedCallback;
-            pendingConfirmedCallback = null;
+        pendingConfirmedCallback = null;
+        if (confirmedCallback) {
+            const callback = confirmedCallback;
+            confirmedCallback = null;
             callback();
         }
     });

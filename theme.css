@@ -403,11 +403,15 @@ body.settings-open #settingsToggle {
    aber nicht mehr mit einer deckenden Fläche. */
 body.is-scrolled #backIcon,
 body.is-scrolled #helpIcon,
-body.is-scrolled #soundToggle,
 body.is-scrolled #settingsToggle {
     background: rgba(16, 18, 26, .22);
     border-color: rgba(79, 140, 255, .58);
     box-shadow: none;
+    opacity: .50;
+}
+
+/* The speaker only reports the current sound state; it is not an action button. */
+body.is-scrolled #soundToggle {
     opacity: .50;
 }
 
@@ -1557,8 +1561,8 @@ body.game-page .game-screen > .footer {
 .mobile-prototype.game-active .game-screen-header .mobile-settings-back:focus-visible {
     background: transparent !important;
     box-shadow: none;
-    color: var(--accent) !important;
-    text-shadow: 0 0 8px var(--accent);
+    color: #d7dfeb !important;
+    text-shadow: none;
     outline: none;
 }
 
@@ -1581,12 +1585,11 @@ body.game-page .game-screen > .footer {
     white-space: nowrap;
 }
 
+/* Legacy fallback. Foundry games set the visual state in foundry-design.css. */
 .mobile-prototype.game-active .game-screen-header .fullscreen-toggle:hover,
 .mobile-prototype.game-active .game-screen-header .fullscreen-toggle:focus-visible {
     background: transparent !important;
     box-shadow: none !important;
-    color: var(--accent) !important;
-    text-shadow: 0 0 8px var(--accent);
     outline: none;
 }
 

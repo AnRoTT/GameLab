@@ -3,10 +3,12 @@
     const core = window.DeutscheDameAICore, manualBot = window.DeutscheDameManualBot, adaptiveBot = window.DeutscheDameAdaptiveBot;
     const $ = id => document.getElementById(id);
     const setup = $("setupScreen"), game = $("gameScreen"), board = $("board"), mobileGameAction = $("mobileGameAction"), backIcon = $("backIcon"), mobileSettingsBack = $("backSetup");
+    const mobileBoardStage = $("mobileBoardStage");
     const adaptivePanel = $("adaptivePanel"), adaptiveStrengthTrack = $("adaptiveStrengthTrack"), adaptiveStrengthFill = $("adaptiveStrengthFill"), adaptiveStrengthValue = $("adaptiveStrengthValue"), matchButton = $("matchButton"), matchSelect = $("match"), matchScore = $("matchScore");
-    const resumeSavedButton = $("resume"), resumeConfirmBackdrop = $("resumeConfirmBackdrop"), resumeDecline = $("resumeDecline"), resumeAccept = $("resumeAccept"), resumeProgress = $("resumeProgress");
+    const resumeSavedButton = $("resume");
     let state = null, mode = "bot", botTimer = null, token = 0, botPreview = null, pathPreview = null, automaticPathPreview = false, selectedFrom = null, lastMove = null, keyboardIndex = 0, keyboardActive = false;
-let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = false, returningToSetup = false, leavingToMenu = false, adaptiveResultRecorded = false;
+let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adaptiveResultRecorded = false;
+    let newGameSetupActive = false;
     let matchWins = { 1: 0, 2: 0 }, matchRound = 1, matchRunning = false, roundResultRecorded = false, roundAdaptive = false;
     const screens = window.AndisMobileLayout?.createScreenController?.({ setupScreen: setup, gameScreen: game, body: document.body });
     let mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false;
@@ -18,6 +20,16 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         const normalized = normalizeSavedState(saved);
         return Boolean(normalized && ((!normalized.state.winner && !normalized.state.draw)
             || (normalized.settings.match === "match" && normalized.matchRunning && normalized.roundResultRecorded)));
+    }
+    function isFinishedSavedMatchRound(saved) {
+        const normalized = normalizeSavedState(saved);
+        return Boolean(normalized && normalized.settings.match === "match" && normalized.matchRunning
+            && (normalized.state.winner || normalized.state.draw));
+    }
+    function savedPreviewState() {
+        if (state || newGameSetupActive) return null;
+        const saved = normalizeSavedState(DeutscheDameStorage.load());
+        return isResumable(saved) ? saved : null;
     }
     function createSavedState() {
         return { schemaVersion: 6, gameId: "deutsche-dame", savedAt: new Date().toISOString(), state: core.clone(state), matchWins: { ...matchWins }, matchRound, matchRunning, roundResultRecorded, adaptiveRoundSnapshot: adaptiveBot?.getRoundSnapshot?.() ?? null, settings: { mode, botType: mode === "bot" ? (roundAdaptive ? "adaptive" : "manual") : $("botType").value, botLevel: Number($("botLevel").value) || 1, adaptSpeed: $("adaptSpeed").value, match: matchSelect.value } };
@@ -64,39 +76,69 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
             || (state.winner !== null && ![1, 2].includes(state.winner))) return null;
         return { ...saved, gameId: "deutsche-dame", state, settings };
     }
-    function isValidSavedState(saved) {
-        return Boolean(normalizeSavedState(saved));
-    }
     function writeSavedGame() { if (hasSavableGame()) return DeutscheDameStorage.save(createSavedState()); DeutscheDameStorage.clear(); return true; }
     function save() { if (!savedInSetup && !returningToSetup && !leavingToMenu) writeSavedGame(); }
     function updateResumeAction() {
         const saved = DeutscheDameStorage.load();
-        const resumable = mobilePrototype && isResumable(saved);
+        const finishedRound = Boolean((state && (state.winner || state.draw) && matchRunning)
+            || isFinishedSavedMatchRound(saved));
+        const resumable = !state && !newGameSetupActive && isResumable(saved) && !finishedRound;
         if (resumeSavedButton) {
             resumeSavedButton.hidden = !resumable;
             resumeSavedButton.setAttribute("aria-hidden", String(!resumable));
         }
+        const roundEnded = Boolean(state && (state.winner || state.draw));
+        $("start").textContent = state && !roundEnded
+            ? "Spiel abbrechen"
+            : finishedRound
+                ? "Neue Runde"
+                : roundEnded
+                ? "Neues Spiel"
+                : resumable ? "Neues Spiel" : "Jetzt spielen";
+        return resumable;
     }
+
     function playMoveSound() { window.AndisSound?.playSmallChipDrop?.(0.18); }
     function playUiSound() { window.AndisSound?.playUiClick?.(0.22); }
-    function playerName(player) { return player === 2 && mode === "bot" ? "Bot" : `Spieler ${player}`; }
+    function playerName(player, displayMode = mode) { return player === 2 && displayMode === "bot" ? "Bot" : `Spieler ${player}`; }
+    function whitePlayerForRound(round = matchRound, match = matchSelect.value) { return match === "match" && round % 2 === 0 ? 2 : 1; }
+    function colorForPlayer(player, round = matchRound, match = matchSelect.value) { return player === whitePlayerForRound(round, match) ? "white" : "black"; }
+    function colorLabel(player, round = matchRound, match = matchSelect.value) { return colorForPlayer(player, round, match) === "white" ? "Weiß" : "Schwarz"; }
+    function playerLabel(player, round = matchRound, match = matchSelect.value, displayMode = mode) { return `${playerName(player, displayMode)} (${colorLabel(player, round, match)})`; }
+    function displayRoundForState(value = state, round = matchRound, running = matchRunning) { return value && (value.winner || value.draw) && running ? Math.max(1, round - 1) : round; }
     function updateMatchUI() {
         const active = matchSelect.value === "match";
         matchButton.textContent = active ? "Abwechselnd" : "Einzelrunde";
         matchScore.textContent = `${matchWins[1]}:${matchWins[2]}`;
         matchScore.hidden = !active;
+        document.querySelector(".foundry-game-badge .scoreboard")?.classList.toggle("has-match", active);
     }
     window.updateDeutscheDameMatchUI = updateMatchUI;
+    let adaptiveStrengthIntroPending = false;
     function updateAdaptiveBadge() {
-        const active = state && !state.winner && !state.draw ? roundAdaptive : $("mode").value === "bot" && $("botType").value === "adaptive";
+        const active = state && !state.winner && !state.draw
+            ? roundAdaptive
+            : $("mode").value === "bot" && $("botType").value === "adaptive";
         const skill = Number(adaptiveBot?.getAdaptiveSkill?.() ?? 35);
+        const wasActive = adaptivePanel?.classList.contains("active");
+        const gameScreenVisible = !game.hidden;
+        if (active && isMobile() && !gameScreenVisible) adaptiveStrengthIntroPending = true;
+        if (!active) adaptiveStrengthIntroPending = false;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const shouldAnimate = active && !reducedMotion && (
+            (!wasActive && (!isMobile() || gameScreenVisible))
+            || (adaptiveStrengthIntroPending && gameScreenVisible)
+        );
         if (adaptivePanel) {
             adaptivePanel.hidden = !active;
             adaptivePanel.classList.toggle("active", active);
             adaptivePanel.setAttribute("aria-hidden", active ? "false" : "true");
         }
         if (adaptiveStrengthTrack) { adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill)); adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`); }
-        if (adaptiveStrengthFill) adaptiveStrengthFill.style.width = `${skill}%`;
+        if (adaptiveStrengthFill) {
+            window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
+        }
+        if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
         if (adaptiveStrengthValue) adaptiveStrengthValue.textContent = `${skill}%`;
     }
     window.updateDeutscheDameAdaptiveBadge = updateAdaptiveBadge;
@@ -145,7 +187,17 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
     }
     function render() {
         const restoreBoardFocus = board.contains(document.activeElement);
+        // The same element is the locked setup preview and the active board.
+        // Mark it for the shared mobile stage only while setup is shown.
+        board.classList.toggle("setup-board-preview", !document.body.classList.contains("game-active"));
         board.innerHTML = "";
+        const savedPreview = savedPreviewState();
+        const displayState = state || (savedPreview ? savedPreview.state : core.initialState());
+        const displayMatch = savedPreview?.settings?.match || matchSelect.value;
+        const displayMode = savedPreview?.settings?.mode || mode;
+        const displayRound = savedPreview
+            ? displayRoundForState(savedPreview.state, Math.max(1, Number(savedPreview.matchRound) || 1), Boolean(savedPreview.matchRunning))
+            : displayRoundForState(displayState);
         const actions = legal();
         const keyboardEnabled = Boolean(state && !state.winner && !state.draw && !(mode === "bot" && state.currentPlayer === 2));
         board.classList.toggle("keyboard-active", keyboardActive && keyboardEnabled);
@@ -168,14 +220,14 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
             }
         }
         const sources = new Set(actions.map(action => action.from));
-        board.classList.toggle("turn-player-two", state?.currentPlayer === 2);
+        board.classList.toggle("turn-player-two", state && colorForPlayer(state.currentPlayer, displayRound, displayMatch) === "black");
         for (let i = 0; i < 64; i += 1) {
             const cell = document.createElement("button");
             cell.type = "button";
             cell.className = "cell " + (((Math.floor(i / 8) + i) % 2) ? "dark" : "light");
-            const piece = state && state.board[i];
+            const piece = displayState && displayState.board[i];
             const row = Math.floor(i / 8) + 1, column = (i % 8) + 1;
-            const pieceLabel = piece ? `, ${piece.player === 1 ? "weißer" : "schwarzer"}${piece.king ? " Dame" : " Stein"}` : ", frei";
+            const pieceLabel = piece ? `, ${colorLabel(piece.player, displayRound, displayMatch) === "Weiß" ? "weißer" : "schwarzer"}${piece.king ? " Dame" : " Stein"}` : ", frei";
             const stateLabel = sources.has(i) ? (selectedSource === i ? ", ausgewählt" : ", auswählbar") : targets.has(i) ? ", mögliches Zielfeld" : "";
             cell.setAttribute("aria-label", `Feld ${row}, ${column}${pieceLabel}${stateLabel}`);
             cell.tabIndex = focusableSet.has(i) && i === keyboardIndex ? 0 : -1;
@@ -194,7 +246,7 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
             }
             if (pathPreview && pathPreview.over === i) cell.classList.add("capture-over");
             if (sources.has(i)) cell.classList.add(selectedSource === i ? "selected-source" : "available-source");
-            if (piece) { cell.classList.add(piece.player === 1 ? "player-one" : "player-two"); const stone = document.createElement("span"); stone.className = "muehle-stone" + (piece.king ? " king" : ""); cell.appendChild(stone); }
+            if (piece) { cell.classList.add(colorForPlayer(piece.player, displayRound, displayMatch) === "white" ? "player-one" : "player-two"); const stone = document.createElement("span"); stone.className = "muehle-stone" + (piece.king ? " king" : ""); cell.appendChild(stone); }
             cell.addEventListener("focus", () => {
                 if (!keyboardActive) return;
                 keyboardIndex = i;
@@ -233,31 +285,80 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
             if (keyboardEnabled && focusableIndices.length) board.children[keyboardIndex]?.focus({ preventScroll: true });
             else if (state && !state.winner && !state.draw) board.focus({ preventScroll: true });
         }
-        $("whiteCount").textContent = String(state ? state.board.filter(piece => piece && piece.player === 1).length : 12);
-        $("blackCount").textContent = String(state ? state.board.filter(piece => piece && piece.player === 2).length : 12);
-        $("whiteCount").parentElement.classList.toggle("winner", state?.winner === 1);
-        $("blackCount").parentElement.classList.toggle("winner", state?.winner === 2);
+        const playerOneColor = colorForPlayer(1, displayRound, displayMatch);
+        const playerTwoColor = colorForPlayer(2, displayRound, displayMatch);
+        const playerOneName = playerName(1, displayMode);
+        const playerTwoName = playerName(2, displayMode);
+        $("playerOneScore").classList.toggle("score-white", playerOneColor === "white");
+        $("playerOneScore").classList.toggle("score-black", playerOneColor === "black");
+        $("playerTwoScore").classList.toggle("score-white", playerTwoColor === "white");
+        $("playerTwoScore").classList.toggle("score-black", playerTwoColor === "black");
+        $("playerOneScore").setAttribute("aria-label", `${playerOneName}, ${colorLabel(1, displayRound, displayMatch)}`);
+        $("playerTwoScore").setAttribute("aria-label", `${playerTwoName}, ${colorLabel(2, displayRound, displayMatch)}`);
+        $("playerOneScore").title = `${playerOneName} spielt ${colorLabel(1, displayRound, displayMatch)}`;
+        $("playerTwoScore").title = `${playerTwoName} spielt ${colorLabel(2, displayRound, displayMatch)}`;
+        $("playerOneLabel").textContent = playerOneName;
+        $("playerTwoLabel").textContent = playerTwoName;
+        $("playerOneCount").textContent = String(displayState.board.filter(piece => piece && piece.player === 1).length);
+        $("playerTwoCount").textContent = String(displayState.board.filter(piece => piece && piece.player === 2).length);
+        $("playerOneScore").classList.toggle("winner", state?.winner === 1);
+        $("playerTwoScore").classList.toggle("winner", state?.winner === 2);
+        $("matchLine").textContent = displayMatch === "match" ? `Abwechselnd · Runde ${displayRound}` : "Einzelrunde";
+        $("matchLine").title = displayMatch === "match" ? `${playerOneName} (${colorLabel(1, displayRound, displayMatch)}) · ${playerTwoName} (${colorLabel(2, displayRound, displayMatch)})` : "Einzelrunde";
+        board.classList.toggle("is-locked", !state);
+        board.dataset.previewLabel = savedPreview ? "Vorschau: gespeichertes Spiel" : "Vorschau - Spiel noch nicht gestartet";
+        board.setAttribute("aria-label", savedPreview ? "Gespeicherte Spielstellung als gesperrte Vorschau" : state ? "Damebrett, aktive Partie" : "Damebrett Vorschau, Spiel noch nicht gestartet");
+        board.inert = !state;
+        board.setAttribute("aria-disabled", String(!state));
+        if (state) board.setAttribute("aria-describedby", "hint");
+        else board.removeAttribute("aria-describedby");
+        const displayWins = savedPreview?.matchWins || matchWins;
+        const displaySettings = savedPreview?.settings;
+        matchScore.textContent = `${displayWins[1] || 0}:${displayWins[2] || 0}`;
+        matchScore.hidden = (displaySettings?.match || matchSelect.value) !== "match";
+        document.querySelector(".foundry-game-badge .scoreboard")?.classList.toggle("has-match", !matchScore.hidden);
+        if (savedPreview) {
+            const endedSavedRound = displayMatch === "match" && (savedPreview.state.winner || savedPreview.state.draw);
+            $("status").textContent = endedSavedRound
+                ? `${savedPreview.state.winner ? `${playerLabel(savedPreview.state.winner, displayRound, displayMatch, displayMode)} gewinnt die Runde` : "Remis"} · Zwischenstand ${displayWins[1] || 0}:${displayWins[2] || 0}`
+                : "Gespeichertes Spiel - Vorschau";
+            $("hint").textContent = `${savedPreview.state.board.filter(Boolean).length} Steine auf dem Brett · ${playerLabel(savedPreview.state.currentPlayer, displayRound, displayMatch, displayMode)} ist am Zug`;
+        } else if (!state) {
+            $("status").textContent = "Startaufstellung - Vorschau";
+            $("hint").textContent = "Die Partie beginnt mit der deutschen Startaufstellung.";
+        }
         const roundEnded = Boolean(state && (state.winner || state.draw));
-        $("status").textContent = roundEnded && matchSelect.value === "match" && roundResultRecorded
-            ? `${state.winner ? `${playerName(state.winner)} gewinnt die Runde` : "Remis"} · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
-            : state && state.winner ? `${playerName(state.winner)} gewinnt!` : state && state.draw ? "Remis" : `${playerName(state ? state.currentPlayer : 1)} ist am Zug`;
-        $("hint").textContent = pathPreview ? `Schlag: Feld ${pathPreview.from + 1} über Feld ${pathPreview.over + 1} nach Feld ${pathPreview.to + 1}.` : state && state.winner ? (state.endReason === "blockiert" ? "Der Gegner kann keinen legalen Zug mehr ausführen." : "Alle gegnerischen Steine wurden geschlagen.") : state && state.draw ? (state.drawReason === "wiederholung" ? "Dreifache Stellungswiederholung." : "25 vollständige Züge ohne Schlag oder Krönung.") : state && state.chainFrom !== null ? "Mehrfachschlag fortsetzen." : actions.some(action => action.type === "capture") ? "Schlagzwang: wähle einen Schlag." : "Wähle einen Stein.";
-        if (mobileGameAction) mobileGameAction.textContent = state && !state.winner && !state.draw ? "Spiel abbrechen" : roundEnded && matchRunning ? "Nächste Runde" : "Neues Spiel";
+        if (!savedPreview) {
+            $("status").textContent = roundEnded && matchSelect.value === "match" && roundResultRecorded
+                ? `${state.winner ? `${playerLabel(state.winner, displayRound, displayMatch, displayMode)} gewinnt die Runde` : "Remis"} · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
+                : state && state.winner ? `${playerLabel(state.winner, displayRound, displayMatch, displayMode)} gewinnt!` : state && state.draw ? "Remis" : state ? `${playerLabel(state.currentPlayer, displayRound, displayMatch, displayMode)} ist am Zug` : "Startaufstellung - Vorschau";
+            $("hint").textContent = pathPreview ? `Schlag: Feld ${pathPreview.from + 1} über Feld ${pathPreview.over + 1} nach Feld ${pathPreview.to + 1}.` : state && state.winner ? (state.endReason === "blockiert" ? "Der Gegner kann keinen legalen Zug mehr ausführen." : "Alle gegnerischen Steine wurden geschlagen.") : state && state.draw ? (state.drawReason === "wiederholung" ? "Dreifache Stellungswiederholung." : "25 vollständige Züge ohne Schlag oder Krönung.") : state && state.chainFrom !== null ? "Mehrfachschlag fortsetzen." : actions.some(action => action.type === "capture") ? "Schlagzwang: wähle einen Schlag." : state ? "Wähle einen Stein." : "Die Partie beginnt mit der deutschen Startaufstellung.";
+        }
+        if (mobileGameAction) mobileGameAction.textContent = state && !state.winner && !state.draw
+            ? "Spiel abbrechen"
+            : (roundEnded && matchRunning) || isFinishedSavedMatchRound(DeutscheDameStorage.load())
+                ? "Neue Runde"
+                : "Neues Spiel";
         board.classList.toggle("game-over", Boolean(state && (state.winner || state.draw)));
-        board.classList.toggle("winner-white", state?.winner === 1);
-        board.classList.toggle("winner-black", state?.winner === 2);
+        const winnerColor = state?.winner ? colorForPlayer(state.winner, displayRound, displayMatch) : null;
+        board.classList.toggle("winner-white", winnerColor === "white");
+        board.classList.toggle("winner-black", winnerColor === "black");
         const playing = Boolean(state && !roundEnded);
-        $("start").textContent = playing ? "Spiel abbrechen" : roundEnded ? (matchRunning ? "Nächste Runde" : "Neues Spiel") : "Jetzt spielen";
+        const hasSavedSetup = Boolean(savedPreviewState());
+        $("start").textContent = playing ? "Spiel abbrechen" : roundEnded ? (matchRunning ? "Neue Runde" : "Neues Spiel") : hasSavedSetup ? "Neues Spiel" : "Jetzt spielen";
         const computer = $("mode").value === "bot";
         const adaptive = $("botType").value === "adaptive";
-        $("botButton").textContent = !computer ? "2 Spieler Modus" : adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[$("botLevel").value] || "Anfänger");
-        $("modeButton").disabled = playing;
-        matchButton.disabled = playing;
-        $("botButton").disabled = playing || !computer;
-        $("adaptiveButton").disabled = playing || !computer || !adaptive;
+        $("botButton").textContent = !computer ? "2 Spieler lokal" : `Bot – ${adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[$("botLevel").value] || "Anfänger")}`;
+        const setupLocked = playing || hasSavedSetup;
+        $("modeButton").disabled = setupLocked;
+        matchButton.disabled = setupLocked;
+        $("botButton").disabled = setupLocked || !computer;
+        $("adaptiveButton").disabled = setupLocked || !computer || !adaptive;
         [$("modeButton"), matchButton, $("botButton"), $("adaptiveButton")].forEach(button => button.classList.toggle("button-disabled", button.disabled));
         updateMatchUI();
+        if (savedPreview) matchScore.hidden = displaySettings?.match !== "match";
         updateAdaptiveBadge();
+        updateResumeAction();
     }
     window.updateDeutscheDameSetupUI = render;
     function handleCell(index) { if (!state || state.winner || state.draw || pathPreview || (mode === "bot" && state.currentPlayer === 2)) return; const actions = legal(); if (selectedFrom === null && state.chainFrom !== null) { const continuation = actions.find(candidate => candidate.from === state.chainFrom && candidate.to === index); if (continuation) scheduleCapture(continuation); return; } if (selectedFrom === null) { const sourceActions = actions.filter(action => action.from === index); if (sourceActions.length === 1 && sourceActions[0].type === "capture") { playUiSound(); scheduleCapture(sourceActions[0], true); return; } if (sourceActions.length) { playUiSound(); selectedFrom = index; render(); } return; } const action = actions.find(candidate => candidate.from === selectedFrom && candidate.to === index); if (action) { selectedFrom = null; if (action.type === "capture") scheduleCapture(action); else perform(action); } else if (actions.some(candidate => candidate.from === index)) { playUiSound(); selectedFrom = index; render(); } }
@@ -265,14 +366,15 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         if (!state || state.winner || state.draw || mode !== "bot" || state.currentPlayer !== 2) return;
         const currentToken = token;
         const thinkTime = roundAdaptive ? adaptiveBot.getThinkTime() : manualBot.getThinkTime(Number($("botLevel").value) || 1);
+        const budget = window.createBotThinkBudget(window.getBotMoveDelay(thinkTime, state.moves === 0));
+        let chosen;
+        try { chosen = roundAdaptive ? adaptiveBot.chooseAction(state) : manualBot.chooseAction(state, 2, Number($("botLevel").value) || 1); }
+        catch (error) { console.error("Dame-Bot konnte keinen Zug berechnen:", error); }
+        const actions = legal();
+        if (!chosen || !actions.some(action => action.type === chosen.type && action.from === chosen.from && action.to === chosen.to && action.over === chosen.over)) chosen = actions[0];
         botTimer = setTimeout(() => {
             if (currentToken !== token) return;
             botTimer = null;
-            let chosen;
-            try { chosen = roundAdaptive ? adaptiveBot.chooseAction(state) : manualBot.chooseAction(state, 2, Number($("botLevel").value) || 1); }
-            catch (error) { console.error("Dame-Bot konnte keinen Zug berechnen:", error); }
-            const actions = legal();
-            if (!chosen || !actions.some(action => action.type === chosen.type && action.from === chosen.from && action.to === chosen.to && action.over === chosen.over)) chosen = actions[0];
             if (!chosen) { state = core.evaluateOutcome(state); render(); if (state.winner || state.draw) finishRound(); else $("hint").textContent = "Der Bot konnte keinen Zug ausführen."; return; }
             botPreview = chosen;
             render();
@@ -282,7 +384,7 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
                 botPreview = null;
                 perform(chosen);
             }, 850);
-        }, thinkTime);
+        }, budget.remaining());
     }
     function finishRound() {
         if (!state || (!state.winner && !state.draw)) return;
@@ -294,10 +396,11 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         if (matchSelect.value === "match") {
             if (!roundResultRecorded && state.winner) matchWins[state.winner] += 1;
             roundResultRecorded = true;
+            const endedRound = matchRound;
             matchRound += 1;
             matchRunning = true;
-            $("status").textContent = `${state.winner ? `${playerName(state.winner)} gewinnt die Runde` : "Remis"} · Zwischenstand ${matchWins[1]}:${matchWins[2]}`;
-            $("start").textContent = "Nächste Runde";
+            $("status").textContent = `${state.winner ? `${playerLabel(state.winner, endedRound)} gewinnt die Runde` : "Remis"} · Zwischenstand ${matchWins[1]}:${matchWins[2]}`;
+            $("start").textContent = "Neue Runde";
         } else {
             matchRunning = false;
             $("start").textContent = "Neues Spiel";
@@ -306,11 +409,31 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         save();
     }
     function perform(action) { const before = state; const next = core.applyAction(state, action); if (!next) return; if (mode === "bot" && before.currentPlayer === 1) core.trackPlayerAction?.(window.deutscheDamePlayerProfile, before, action, next); playMoveSound(); selectedFrom = null; lastMove = action; state = next; setTimeout(() => { if (lastMove === action) { lastMove = null; render(); } }, 380); if (state.winner || state.draw) { finishRound(); return; } render(); save(); if (state.chainFrom !== null) { const continuations = core.legalActions(state); if (continuations.length === 1) { scheduleCapture(continuations[0], true); return; } } scheduleBotTurn(); }
-    function startRound() { cancelBot(); adaptiveBot.cancelRound?.(); adaptiveResultRecorded = false; roundResultRecorded = false; savedInSetup = false; returningToSetup = false; leavingToMenu = false; lastMove = null; mode = $("mode").value; roundAdaptive = mode === "bot" && $("botType").value === "adaptive"; if (mode === "bot") window.deutscheDamePlayerProfile.gamesAgainstBot += 1; state = core.initialState(); if (matchSelect.value === "match" && matchRound % 2 === 0) { state.currentPlayer = 2; state.positionHistory = [core.positionKey(state)]; } document.body.classList.add("game-active"); if (roundAdaptive) adaptiveBot.beginRound({ adaptSpeed: $("adaptSpeed").value }); if (isMobile()) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setup.hidden = false; game.hidden = false; } render(); save(); updateResumeAction(); scheduleBotTurn(); }
-    function start() { const continueMatch = matchSelect.value === "match" && matchRunning && state && (state.winner || state.draw); if (!continueMatch) { matchWins = { 1: 0, 2: 0 }; matchRound = 1; matchRunning = matchSelect.value === "match"; } startRound(); }
+    function startRound() { cancelBot(); adaptiveBot.cancelRound?.(); adaptiveResultRecorded = false; roundResultRecorded = false; savedInSetup = false; returningToSetup = false; leavingToMenu = false; newGameSetupActive = false; lastMove = null; mode = $("mode").value; roundAdaptive = mode === "bot" && $("botType").value === "adaptive"; if (mode === "bot") window.deutscheDamePlayerProfile.gamesAgainstBot += 1; state = core.initialState(); state.currentPlayer = whitePlayerForRound(); state.positionHistory = [core.positionKey(state)]; document.body.classList.add("game-active"); if (roundAdaptive) adaptiveBot.beginRound({ adaptSpeed: $("adaptSpeed").value }); if (isMobile()) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setup.hidden = false; game.hidden = false; } render(); save(); updateResumeAction(); scheduleBotTurn(); }
+    function start() { const continueMatch = matchSelect.value === "match" && matchRunning && state && (state.winner || state.draw); if (!continueMatch) { if (!state && isResumable(DeutscheDameStorage.load())) DeutscheDameStorage.clear(); matchWins = { 1: 0, 2: 0 }; matchRound = 1; matchRunning = matchSelect.value === "match"; } startRound(); }
+    function handleMainAction() {
+        if (state && !state.winner && !state.draw) { abort(); return; }
+        const saved = DeutscheDameStorage.load();
+        if (!state && isFinishedSavedMatchRound(saved)) {
+            restoreSavedGame(saved);
+            start();
+            return;
+        }
+        if (!state && !newGameSetupActive && isResumable(DeutscheDameStorage.load())) {
+            const previousStartRect = $("start").getBoundingClientRect();
+            newGameSetupActive = true;
+            DeutscheDameStorage.clear();
+            render();
+            window.AndisSetupActions.animateStartButtonToCenter($("start"), previousStartRect);
+            return;
+        }
+        start();
+    }
     function abort() { cancelBot(); adaptiveBot.cancelRound?.(); adaptiveResultRecorded = false; savedInSetup = false; returningToSetup = false; leavingToMenu = false; matchWins = { 1: 0, 2: 0 }; matchRound = 1; matchRunning = false; roundResultRecorded = false; state = null; document.body.classList.remove("game-active"); if (isMobile()) screens?.showSetup?.(); else { setup.hidden = false; game.hidden = false; } DeutscheDameStorage.clear(); window.AndisSavedGameNotice?.hide?.(); render(); updateResumeAction(); }
     function showSetupAfterSavedGame() {
-        state = null;
+        const keepFinishedMatchRound = Boolean(state && (state.winner || state.draw)
+            && matchRunning && matchSelect.value === "match");
+        if (!keepFinishedMatchRound) state = null;
         savedInSetup = false;
         returningToSetup = false;
         leavingToMenu = false;
@@ -346,6 +469,7 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         saved = normalizeSavedState(saved);
         if (!saved) return false;
         cancelBot();
+        newGameSetupActive = false;
         savedInSetup = false;
         returningToSetup = false;
         leavingToMenu = false;
@@ -361,7 +485,7 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         matchRunning = Boolean(saved.matchRunning);
         roundResultRecorded = Boolean(saved.roundResultRecorded);
         $("adaptSpeed").value = ["slow", "normal", "fast"].includes(settings.adaptSpeed) ? settings.adaptSpeed : "normal";
-        $("botButton").textContent = settings.botType === "adaptive" ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[$("botLevel").value] || "Anfänger");
+        $("botButton").textContent = mode !== "bot" ? "2 Spieler lokal" : `Bot – ${settings.botType === "adaptive" ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[$("botLevel").value] || "Anfänger")}`;
         $("adaptiveButton").disabled = settings.botType !== "adaptive" || mode !== "bot";
         $("adaptiveButton").textContent = settings.botType === "adaptive" ? ({ slow: "Langsam", normal: "Normal", fast: "Schnell" }[$("adaptSpeed").value] || "Normal") : "—";
         adaptiveResultRecorded = false;
@@ -372,38 +496,19 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         if (isMobile()) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setup.hidden = false; game.hidden = false; }
         if ((state.winner || state.draw) && !saved.state.winner && !saved.state.draw) { finishRound(); updateResumeAction(); return true; }
         render();
+        board.focus({ preventScroll: true });
         updateResumeAction();
         if (state.chainFrom !== null && !(mode === "bot" && state.currentPlayer === 2) && core.legalActions(state).length === 1) scheduleCapture(core.legalActions(state)[0], true);
         else scheduleBotTurn();
         return true;
     }
-    function closeResumeConfirm() {
-        resumeConfirmBackdrop.hidden = true;
-        pendingSavedState = null;
-        if (resumePreviouslyFocused?.focus) resumePreviouslyFocused.focus();
-        resumePreviouslyFocused = null;
-    }
-    function requestResume(saved) {
-        saved = normalizeSavedState(saved);
-        if (!saved) return;
-        pendingSavedState = saved;
-        resumePreviouslyFocused = document.activeElement;
-        const settings = saved.settings || { mode: saved.mode, botType: saved.botType };
-        const pieces = saved.state.board.filter(Boolean).length;
-        resumeProgress.textContent = `${settings.mode === "bot" ? "Spiel gegen den Bot" : "Spiel für zwei Spieler"} · ${pieces} Steine auf dem Brett`;
-        resumeConfirmBackdrop.hidden = false;
-        resumeAccept.focus();
-    }
     function checkForSavedGame() {
-        if (state || !resumeConfirmBackdrop?.hidden) return;
-        const saved = DeutscheDameStorage.load();
-        if (isResumable(saved)) requestResume(saved);
+        if (state) return;
+        updateResumeAction();
+        render();
     }
-    $("start").addEventListener("click", () => { playUiSound(); if (state && !state.winner && !state.draw) abort(); else start(); });
-    resumeSavedButton?.addEventListener("click", () => { playUiSound(); const saved = DeutscheDameStorage.load(); if (isValidSavedState(saved)) restoreSavedGame(saved); });
-    resumeDecline?.addEventListener("click", () => { playUiSound(); DeutscheDameStorage.clear(); closeResumeConfirm(); updateResumeAction(); $("mode")?.focus(); });
-    resumeAccept?.addEventListener("click", () => { playUiSound(); const saved = pendingSavedState; closeResumeConfirm(); restoreSavedGame(saved); });
-    resumeConfirmBackdrop?.addEventListener("click", event => { if (event.target === resumeConfirmBackdrop) { playUiSound(); closeResumeConfirm(); } });
+    $("start").addEventListener("click", () => { playUiSound(); handleMainAction(); });
+    resumeSavedButton?.addEventListener("click", () => { playUiSound(); const saved = DeutscheDameStorage.load(); if (isResumable(saved)) restoreSavedGame(saved); });
     document.addEventListener("keydown", event => {
         if (["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Spacebar"].includes(event.key)) keyboardActive = true;
     }, true);
@@ -412,13 +517,30 @@ let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = fal
         board.classList.remove("keyboard-active");
         board.querySelectorAll(".keyboard-focus").forEach(candidate => candidate.classList.remove("keyboard-focus"));
     }, true);
-    document.addEventListener("keydown", event => { if (resumeConfirmBackdrop?.hidden) return; if (event.key === "Escape") { event.preventDefault(); closeResumeConfirm(); return; } if (event.key !== "Tab") return; const focusable = [resumeDecline, resumeAccept].filter(Boolean); if (!focusable.length) return; const current = focusable.indexOf(document.activeElement); const next = event.shiftKey ? (current <= 0 ? focusable.length - 1 : current - 1) : (current === focusable.length - 1 ? 0 : current + 1); event.preventDefault(); focusable[next].focus(); });
     $("fullscreen").addEventListener("click", playUiSound);
     [$("abort"), mobileGameAction].filter(Boolean).forEach(button => button.addEventListener("click", () => { playUiSound(); if (state && !state.winner && !state.draw) abort(); else if (button === mobileGameAction) start(); }));
     [$("modeButton"), $("matchButton"), $("botButton"), $("helpIcon"), $("backIcon"), mobileSettingsBack].filter(Boolean).forEach(element => element.addEventListener("click", playUiSound));
     const fullscreen = screens?.bindFullscreen?.({ button: $("fullscreen"), isMobile: () => mobilePrototype });
     screens?.applyMode?.(mobilePrototype, false);
-    screens?.watchResponsiveMode?.(isMobileDetected => { mobilePrototype = isMobileDetected; updateResumeAction(); render(); });
+    if (mobilePrototype) screens?.showSetup?.();
+    else { setup.hidden = false; game.hidden = false; }
+    const boardStageController = window.AndisMobileLayout?.createBoardStageController?.({ board, stage: mobileBoardStage, body: document.body });
+    function applyMobileBoardLayout() { boardStageController?.apply(mobilePrototype); }
+    applyMobileBoardLayout();
+    screens?.watchResponsiveMode?.(isMobileDetected => {
+        mobilePrototype = isMobileDetected;
+        if (mobilePrototype) {
+            if (state) screens?.showGame?.();
+            else screens?.showSetup?.();
+            applyMobileBoardLayout();
+        } else {
+            applyMobileBoardLayout();
+            setup.hidden = false;
+            game.hidden = false;
+        }
+        updateResumeAction();
+        render();
+    });
     window.AndisBoardLayout?.bindBoardLayout?.({ element: board, update: render });
     const navigationState = { isGameActive: () => document.body.classList.contains("game-active") || Boolean(state), isMatchRunning: () => Boolean(state && !state.winner && !state.draw) };
     window.AndisNavigation?.bindBackButton?.({ button: backIcon, ...navigationState, onActiveBack: leaveToMenu, onAbortConfirmed: leaveToMenu, onMenuBack: () => { window.location.href = "../index.html?menu=1"; } });
