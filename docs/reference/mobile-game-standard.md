@@ -350,6 +350,14 @@ Die gemeinsame Mobile-Grundlage liegt in:
 - Reaktion auf Größen- und Orientierungsänderungen
 - Umschaltung zwischen Einstellungs- und Spielbildschirm
 - Fullscreen-Session und Fullscreenbutton
+- gemeinsame Board-Stage-Verschiebung über `createBoardStageController()`
+
+Das gemeinsame Split-Raster liegt in `Shared/foundry-design.css`. Ein Spiel
+stellt seine Board-Stage innerhalb von `.desktop-stage` bereit und übergibt
+Vorschau- und/oder aktive Brett-Elemente an den Shared-Controller. Dieser
+verschiebt die Elemente im mobilen Modus in die Stage und setzt sie für den
+Desktop an ihre ursprünglichen DOM-Plätze zurück. Brettgröße, Zellmaß und
+spielbezogene Anordnung bleiben in der CSS- und JavaScript-Datei des Spiels.
 
 Änderungen an dieser Grundlage müssen anschließend mindestens gegen Tic-Tac-Toe
 als Referenzspiel geprüft werden.

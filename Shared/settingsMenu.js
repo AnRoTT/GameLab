@@ -17,6 +17,7 @@
         backdrop.hidden = true;
         document.body.classList.remove("settings-open");
         toggle.setAttribute("aria-expanded", "false");
+        resetDeleteFlow?.();
         previouslyFocused?.focus?.();
         previouslyFocused = null;
     };
@@ -128,40 +129,48 @@
         <button id="deleteConfirmButton" class="settings-action danger" type="button">Ja, löschen</button></div>`;
     closeButton?.before(confirmPanel);
 
-    const hideDeletePanels = () => {
+    const resetDeleteFlow = () => {
         choicePanel.hidden = true;
         confirmPanel.hidden = true;
+        deleteButton.hidden = false;
+        if (soundButton) soundButton.hidden = false;
+        if (closeButton) closeButton.hidden = false;
     };
+    const showDeleteChoices = () => {
+        deleteButton.hidden = true;
+        if (soundButton) soundButton.hidden = true;
+        if (closeButton) closeButton.hidden = true;
+        choicePanel.hidden = false;
+        confirmPanel.hidden = true;
+    };
+
     const playClick = () => window.AndisSound?.playUiClick?.();
     const resetPlayerValues = () => {
-        const botName = document.body.dataset.adaptiveBot;
-        window[botName]?.resetForLab?.(35);
-        window[botName]?.clearPersistentState?.(35);
-        const profileCore = botName === "DeutscheDameAdaptiveBot" ? window.DeutscheDameAICore
-            : botName === "ConnectFourAdaptiveBot" ? window.ConnectFourAICore
-            : botName === "OthelloAdaptiveBot" ? window.OthelloAICore
-            : botName === "QuartoAdaptiveBot" ? window.QuartoAICore
-            : null;
-        profileCore?.clearPlayerProfile?.();
-        window.TicTacToeAdaptiveBot?.clearPersistentState?.(35);
-        window.updateTicTacToeAdaptiveStrengthUI?.(35);
-        window.updateAdaptiveStrengthUI?.();
-        window.updateQuartoAdaptiveStrengthUI?.();
-        window.updateOthelloAdaptiveStrengthUI?.(35);
-        window.updateDeutscheDameAdaptiveBadge?.();
+        const { adaptiveBot, profileCore, profileObject, profileUi, playerStorageKeys } = document.body.dataset;
+        const keys = (playerStorageKeys || "").split(/\s+/).filter(Boolean);
+        if (!keys.length || typeof window[adaptiveBot]?.clearPersistentState !== "function"
+            || (profileCore && typeof window[profileCore]?.clearPlayerProfile !== "function")
+            || (profileObject && !window[profileObject])) return false;
+        try {
+            for (const key of keys) window.localStorage.removeItem(key);
+            if (keys.some(key => window.localStorage.getItem(key) !== null)) return false;
+            window[adaptiveBot].clearPersistentState(35);
+            if (profileCore) window[profileCore].clearPlayerProfile(profileObject ? window[profileObject] : undefined);
+            if (profileUi) window[profileUi]?.(35);
+            return true;
+        } catch (_) { return false; }
+
     };
 
     if (!hasPlayerValues) choicePanel.querySelector('[data-delete-kind="player"]')?.remove();
     deleteButton.addEventListener("click", () => {
         playClick();
-        deleteButton.hidden = true;
-        choicePanel.hidden = false;
+        showDeleteChoices();
     });
     choicePanel.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
         playClick();
         if (button.id === "deleteCancel") {
-            hideDeletePanels();
-            deleteButton.hidden = false;
+            resetDeleteFlow();
             return;
         }
         const kind = button.dataset.deleteKind;
@@ -174,21 +183,26 @@
     }));
     document.getElementById("deleteConfirmCancel")?.addEventListener("click", () => {
         playClick();
-        hideDeletePanels();
-        deleteButton.hidden = false;
+        confirmPanel.hidden = true;
+        choicePanel.hidden = false;
     });
     document.getElementById("deleteConfirmButton")?.addEventListener("click", () => {
         playClick();
         const kind = confirmPanel.dataset.deleteKind;
-        hideDeletePanels();
-        deleteButton.hidden = false;
+        resetDeleteFlow();
         close();
         if (kind === "player") {
-            resetPlayerValues();
+            if (!resetPlayerValues()) {
+                window.AndisSavedGameNotice?.show?.("Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
+                return;
+            }
             window.AndisSavedGameNotice?.show?.("Spielerwerte gelöscht");
             return;
         }
-        storage?.clear?.();
+        if (storage?.discard?.() !== true) {
+            window.AndisSavedGameNotice?.show?.("Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
+            return;
+        }
         window.AndisSavedGameNotice?.show?.("Spielstände gelöscht", 1000, () => window.location.reload());
     });
     closeButton?.addEventListener("click", playClick);

@@ -1,13 +1,13 @@
 ﻿const board = document.getElementById("board");
 const playersOptions = ["1 Spieler", "2 Spieler"];
 const roundsOptions = [1, 3, 5, 7];
-const modeOptions = ["Verkuerzt", "Komplette Runden", "Turnier"];
+const roundsLabels = ["1", "Best of 3", "Best of 5", "Best of 7"];
 const difficultyOptions = ["Anfänger", "Hobbyspieler", "Vereinsspieler", "Meister", "Adaptiv"];
 const adaptOptions = ["Langsam", "Normal", "Schnell"];
-let playersIdx = 0, roundsIdx = 0, modeIdx = 0, diffIdx = 0, adaptIdx = 1;
+let playersIdx = 0, roundsIdx = 0, diffIdx = 0, adaptIdx = 1;
 let settingsLocked = false;
 function updateSettingAvailability() {
-    const rowStates = { rowPlayers: true, rowRounds: true, rowMode: roundsOptions[roundsIdx] > 1, rowOpponent: true };
+    const rowStates = { rowPlayers: true, rowRounds: true, rowOpponent: true };
     Object.entries(rowStates).forEach(([rowId, isAvailable]) => {
         const row = document.getElementById(rowId);
         const button = row.querySelector('.cycle-button');
@@ -19,8 +19,10 @@ function updateSettingAvailability() {
     const adaptButton = document.getElementById('btnAdapt');
     const difficultyAvailable = playersIdx === 0;
     const adaptAvailable = difficultyAvailable && diffIdx === 4;
-    document.getElementById('valDifficulty').textContent = difficultyAvailable ? difficultyOptions[diffIdx] : '2 Spieler Modus';
+    document.getElementById('valDifficulty').textContent = difficultyAvailable ? `Bot – ${difficultyOptions[diffIdx]}` : '2 Spieler lokal';
     document.getElementById('valAdapt').textContent = adaptAvailable ? adaptOptions[adaptIdx] : '—';
+    document.querySelector('#scoreX .score-label').textContent = 'Spieler 1';
+    document.querySelector('#scoreO .score-label').textContent = playersIdx === 0 ? 'Bot' : 'Spieler 2';
     difficultyButton.disabled = settingsLocked || !difficultyAvailable;
     adaptButton.disabled = settingsLocked || !adaptAvailable;
     difficultyButton.classList.toggle('button-disabled', difficultyButton.disabled);
@@ -29,15 +31,21 @@ function updateSettingAvailability() {
 window.setSettingsLocked = function (locked) { settingsLocked = locked; updateSettingAvailability(); };
 function updateSettingsUI() {
     document.getElementById('valPlayers').textContent = playersOptions[playersIdx];
-    document.getElementById('valRounds').textContent = roundsOptions[roundsIdx];
-    document.getElementById('valMode').textContent = modeOptions[modeIdx];
+    document.getElementById('valRounds').textContent = roundsLabels[roundsIdx];
+    const matchLine = document.getElementById('matchLine');
+    if (matchLine) {
+        matchLine.textContent = roundsOptions[roundsIdx] === 1
+            ? 'Einzelrunde'
+            : roundsLabels[roundsIdx];
+    }
     window.currentPlayers = playersIdx === 0 ? 'bot' : 'human';
     window.currentRounds = roundsOptions[roundsIdx];
-    window.currentMode = ['short', 'full', 'tournament'][modeIdx];
     window.currentDifficulty = diffIdx + 1;
     window.currentAdapt = ['slow', 'normal', 'fast'][adaptIdx];
-    document.querySelector('.score-header')?.classList.toggle('match-active', roundsOptions[roundsIdx] > 1);
-    document.getElementById('matchScore').hidden = roundsOptions[roundsIdx] === 1;
+    const matchActive = roundsOptions[roundsIdx] > 1;
+    document.querySelector('.score-header')?.classList.toggle('match-active', matchActive);
+    document.querySelector('.score-header')?.classList.toggle('has-match', matchActive);
+    document.getElementById('matchScore').hidden = !matchActive;
     updateSettingAvailability();
     if (typeof window.updateTicTacToeAdaptiveStrengthUI === 'function') window.updateTicTacToeAdaptiveStrengthUI();
 }
@@ -48,13 +56,15 @@ document.getElementById('btnRounds').onclick = () => {
     updateSettingsUI();
     document.getElementById('matchScore').hidden = roundsOptions[roundsIdx] === 1;
 };
-document.getElementById('btnMode').onclick = () => { modeIdx = cycleSetting(modeOptions, modeIdx); updateSettingsUI(); };
 document.getElementById('btnDifficulty').onclick = () => { diffIdx = cycleSetting(difficultyOptions, diffIdx); updateSettingsUI(); };
 document.getElementById('btnAdapt').onclick = () => { adaptIdx = cycleSetting(adaptOptions, adaptIdx); updateSettingsUI(); };
 window.updateScore = function (x, draw, o) {
     const matchActive = Number(window.currentRounds || 1) > 1;
-    document.getElementById('matchScore').textContent = `${x}:${o}`;
+    document.getElementById('matchScore').textContent = `${x} : ${o}`;
     document.getElementById('matchScore').hidden = !matchActive;
+    document.querySelector('#scoreX .score-value').textContent = String(x);
+    document.querySelector('#scoreO .score-value').textContent = String(o);
+    document.querySelector('.score-header').classList.toggle('has-match', matchActive);
 };
 updateSettingsUI();
 
@@ -68,10 +78,8 @@ const mobileGameAction = document.getElementById("mobileGameAction");
 const mobileSettingsBack = document.getElementById("mobileSettingsBack");
 const resumeSavedButton = document.getElementById("resumeSavedButton");
 const fullscreenToggle = document.getElementById("fullscreenToggle");
-const resumeConfirmBackdrop = document.getElementById("resumeConfirmBackdrop");
-const resumeDecline = document.getElementById("resumeDecline");
-const resumeAccept = document.getElementById("resumeAccept");
-const resumeProgress = document.getElementById("resumeProgress");
+const setupBoardPreview = document.getElementById("setupBoardPreview");
+const boardStage = document.getElementById("mobileBoardStage");
 function syncMobileGameAction() {
     if (!mobileGameAction) return;
     if (leavingToMenu) {
@@ -80,7 +88,7 @@ function syncMobileGameAction() {
         return;
     }
     mobileGameAction.hidden = false;
-    mobileGameAction.textContent = "Spiel abbrechen";
+    mobileGameAction.textContent = matchOver ? "Neues Spiel" : waitingForNextRound ? "Nächste Runde" : gameOver ? "Neues Spiel" : "Spiel abbrechen";
     mobileGameAction.disabled = false;
 }
 function detectMobilePrototype() {
@@ -93,6 +101,12 @@ const screenController = window.AndisMobileLayout?.createScreenController?.({
     body: document.body
 });
 screenController?.applyMode(mobilePrototype, false);
+const boardStageController = window.AndisMobileLayout?.createBoardStageController?.({
+    boards: [setupBoardPreview, board],
+    stage: boardStage,
+    body: document.body
+});
+boardStageController?.apply(mobilePrototype);
 const fullscreenController = screenController?.bindFullscreen?.({
     button: fullscreenToggle,
     isMobile: () => mobilePrototype
@@ -115,7 +129,6 @@ function stabilizeTicTacToeBoard() {
     }));
 }
 window.AndisBoardLayout?.bindResponsiveBoardLayout(stabilizeTicTacToeBoard);
-const winnerBanner = document.getElementById("winnerBanner");
 const adaptiveStrengthPanel = document.getElementById("adaptiveStrengthPanel");
 const adaptiveStrengthTrack = document.getElementById("adaptiveStrengthTrack");
 const adaptiveStrengthFill = document.getElementById("adaptiveStrengthFill");
@@ -123,6 +136,7 @@ const adaptiveStrengthValue = document.getElementById("adaptiveStrengthValue");
 
 screenController?.watchResponsiveMode?.((isMobile) => {
     mobilePrototype = isMobile;
+    boardStageController?.apply(isMobile);
 });
 /* --- Sound System --- */
 function playUiClick(volume = 0.35) {
@@ -141,7 +155,6 @@ let activeMatch = {
     mode: "human",
     botLevel: 1,
     totalRounds: 1,
-    roundMode: "short",
     adaptSpeed: "normal"
 };
 let scoreX = 0;
@@ -156,8 +169,6 @@ let waitingForNextRound = false;
 let botMoveTimer = null;
 let nextRoundCountdownTimer = null;
 let keyboardCursor = 0;
-let resumePreviouslyFocused = null;
-let pendingSavedState = null;
 let leavingToMenu = false;
 let savedInSetup = false;
 let returningToSetup = false;
@@ -167,7 +178,6 @@ function readSettings() {
         mode: window.currentPlayers ?? "human",
         botLevel: window.currentDifficulty ?? 1,
         totalRounds: window.currentRounds ?? 1,
-        roundMode: window.currentMode ?? "short",
         adaptSpeed: window.currentAdapt ?? "normal"
     };
 }
@@ -177,7 +187,6 @@ function savedSettings() {
         mode: activeMatch.mode,
         botLevel: activeMatch.botLevel,
         totalRounds: activeMatch.totalRounds,
-        roundMode: activeMatch.roundMode,
         adaptSpeed: activeMatch.adaptSpeed
     };
 }
@@ -193,7 +202,7 @@ function saveCurrentGame() {
         return;
     }
     return window.TicTacToeStorage?.save?.({
-        schemaVersion: 1,
+        schemaVersion: 2,
         gameId: "tictactoe",
         savedAt: new Date().toISOString(),
         settings: savedSettings(),
@@ -210,8 +219,7 @@ function saveCurrentGame() {
         startingPlayer,
         winRowGlobal: winRowGlobal ? winRowGlobal.slice() : null,
         keyboardCursor,
-        status: status.textContent,
-        winnerBanner: winnerBanner.textContent
+        status: status.textContent
     });
 }
 
@@ -244,7 +252,6 @@ function leaveToMenu() {
 function applySavedSettings(settings = {}) {
     playersIdx = settings.mode === "bot" ? 0 : 1;
     roundsIdx = Math.max(0, roundsOptions.indexOf(Number(settings.totalRounds)));
-    modeIdx = Math.max(0, ["short", "full", "tournament"].indexOf(settings.roundMode));
     diffIdx = Math.max(0, Math.min(difficultyOptions.length - 1, Number(settings.botLevel || 1) - 1));
     adaptIdx = Math.max(0, ["slow", "normal", "fast"].indexOf(settings.adaptSpeed));
     updateSettingsUI();
@@ -263,26 +270,55 @@ function isValidSavedState(saved) {
 
 function updateResumeAction() {
     const saved = window.TicTacToeStorage?.load?.();
-    resumeSavedButton.hidden = !mobilePrototype
-        || !isValidSavedState(saved)
-        || Boolean(saved.matchOver);
+    const available = isValidSavedState(saved) && !saved.matchOver;
+    resumeSavedButton.hidden = !available;
+    updateSetupBoardPreview(available ? saved : null);
+    if (available) {
+        applySavedSettings(saved.settings);
+        cells = saved.cells.slice();
+        current = saved.current;
+        scoreX = Number(saved.scoreX) || 0;
+        scoreO = Number(saved.scoreO) || 0;
+        scoreDraw = Number(saved.scoreDraw) || 0;
+        roundsPlayed = Number(saved.roundsPlayed) || 0;
+        winRowGlobal = Array.isArray(saved.winRowGlobal) ? saved.winRowGlobal.slice() : null;
+        updateScore(scoreX, scoreDraw, scoreO);
+        status.textContent = saved.status || "Gespeichertes Spiel";
+        board.classList.add("locked");
+        board.classList.add("is-locked");
+        board.dataset.previewLabel = "Vorschau: gespeichertes Spiel";
+        board.tabIndex = -1;
+        render();
+        applySettingsLock(true);
+        reset.textContent = "Neues Spiel";
+    } else {
+        board.classList.add("is-locked");
+        board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
+        applySettingsLock(false);
+        reset.textContent = "Jetzt spielen";
+    }
 }
 
-function closeResumeConfirm() {
-    resumeConfirmBackdrop.hidden = true;
-    pendingSavedState = null;
-    resumePreviouslyFocused?.focus?.({ preventScroll: true });
-    resumePreviouslyFocused = null;
-}
 
-function requestResume(saved) {
-    pendingSavedState = saved;
-    resumePreviouslyFocused = document.activeElement;
-    const filled = saved.cells.filter(Boolean).length;
-    const roundText = `${saved.roundsPlayed || 0} Runde${saved.roundsPlayed === 1 ? "" : "n"}`;
-    resumeProgress.textContent = `${saved.settings?.mode === "bot" ? "Gegen den Bot" : "2 Spieler"} · ${filled} gesetzte Felder · ${roundText}`;
-    resumeConfirmBackdrop.hidden = false;
-    resumeAccept.focus();
+
+function updateSetupBoardPreview(saved) {
+    const preview = document.getElementById("setupBoardPreview");
+    if (!preview) return;
+    const values = saved?.cells || Array(9).fill(null);
+    preview.replaceChildren(...values.map(value => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        if (value) {
+            const mark = document.createElement("span");
+            mark.className = `mark ${value}`;
+            mark.textContent = value;
+            cell.appendChild(mark);
+        }
+        return cell;
+    }));
+    preview.dataset.previewLabel = saved
+        ? "Vorschau: gespeichertes Spiel"
+        : "Vorschau · Spiel noch nicht gestartet";
 }
 
 function restoreSavedGame(saved) {
@@ -290,8 +326,15 @@ function restoreSavedGame(saved) {
     cancelPendingBotMove();
     cancelNextRoundCountdown();
     savedInSetup = false;
+    resumeSavedButton.hidden = true;
     applySavedSettings(saved.settings);
-    activeMatch = { ...activeMatch, ...(saved.activeMatch || {}) };
+    const savedMatch = saved.activeMatch || {};
+    activeMatch = {
+        mode: savedMatch.mode === "bot" ? "bot" : activeMatch.mode,
+        botLevel: Number(savedMatch.botLevel) || activeMatch.botLevel,
+        totalRounds: roundsOptions.includes(Number(savedMatch.totalRounds)) ? Number(savedMatch.totalRounds) : activeMatch.totalRounds,
+        adaptSpeed: ["slow", "normal", "fast"].includes(savedMatch.adaptSpeed) ? savedMatch.adaptSpeed : activeMatch.adaptSpeed
+    };
     cells = saved.cells.slice();
     current = saved.current;
     gameOver = Boolean(saved.gameOver);
@@ -306,14 +349,13 @@ function restoreSavedGame(saved) {
     keyboardCursor = Math.max(0, Math.min(8, Number(saved.keyboardCursor) || 0));
     applySettingsLock(!matchOver && (roundsPlayed > 0 || !gameOver));
     document.body.classList.add("game-active");
-    if (mobilePrototype) showGameScreen();
+    board.classList.remove("is-locked");
+    showGameScreen();
     board.classList.toggle("locked", gameOver || waitingForNextRound || matchOver);
     board.tabIndex = gameOver || waitingForNextRound || matchOver ? -1 : 0;
     updateScore(scoreX, scoreDraw, scoreO);
     status.textContent = saved.status || `${current} ist dran`;
-    winnerBanner.textContent = saved.winnerBanner || "";
-    winnerBanner.classList.toggle("show", Boolean(saved.winnerBanner));
-    reset.textContent = waitingForNextRound ? "Neue Runde" : matchOver ? "Neues Spiel" : "Spiel abbrechen";
+    reset.textContent = waitingForNextRound ? "Nächste Runde" : matchOver ? "Neues Spiel" : "Spiel abbrechen";
     syncMobileGameAction();
     render();
     if (waitingForNextRound && !matchOver) startNextRoundCountdown();
@@ -395,7 +437,7 @@ function cancelNextRoundCountdown() {
 
 function startNextRoundCountdown() {
     cancelNextRoundCountdown();
-    if (matchOver || activeMatch.totalRounds <= 1 || !waitingForNextRound) return;
+    if (matchOver || !waitingForNextRound) return;
 
     let seconds = 2;
     roundCountdown.hidden = false;
@@ -427,28 +469,36 @@ function applySettingsLock(locked) {
     }
 }
 
+let adaptiveStrengthIntroPending = false;
 window.updateTicTacToeAdaptiveStrengthUI = function (skillValue = null) {
     const selectedAdaptive = window.currentPlayers === "bot" && window.currentDifficulty === 5;
     const activeAdaptive = activeMatch.mode === "bot" && activeMatch.botLevel === 5;
     const visible = selectedAdaptive || activeAdaptive;
+    const wasActive = !adaptiveStrengthPanel.hidden;
+    const gameActive = document.body.classList.contains("game-active");
+    if (visible && mobilePrototype && !gameActive) adaptiveStrengthIntroPending = true;
+    if (!visible) adaptiveStrengthIntroPending = false;
     adaptiveStrengthPanel.hidden = !visible;
     adaptiveStrengthPanel.classList.toggle("hidden", !visible);
     if (!visible) return;
 
     const fallbackSkill = typeof AdaptiveBot !== "undefined" && typeof AdaptiveBot.getSkillValue === "function"
         ? AdaptiveBot.getSkillValue()
-        : 50;
+        : 35;
     const skill = Math.max(0, Math.min(100, Math.round(Number(skillValue ?? fallbackSkill) || 0)));
     adaptiveStrengthValue.textContent = `${skill}%`;
-    adaptiveStrengthTrack.style.setProperty("--skill", `${skill}%`);
     adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`);
-    adaptiveStrengthFill.style.width = `${skill}%`;
+    const shouldAnimate = (!wasActive && (!mobilePrototype || gameActive))
+        || (adaptiveStrengthIntroPending && gameActive);
+    window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
+    if (adaptiveStrengthIntroPending && gameActive) adaptiveStrengthIntroPending = false;
 };
 
 function scheduleBotMove(delay, showPreview = true) {
     cancelPendingBotMove();
     if (!canBotMove()) return;
 
+    const budget = window.createBotThinkBudget(delay);
     const plannedMove = getBotMove();
     if (!Number.isInteger(plannedMove) || cells[plannedMove] !== null) return;
 
@@ -463,7 +513,7 @@ function scheduleBotMove(delay, showPreview = true) {
         }
         if (!canBotMove()) return;
         botMove(plannedMove);
-    }, delay);
+    }, budget.remaining());
 }
 
 function getBotMove() {
@@ -570,65 +620,30 @@ function endRound(winner, winRow = null) {
 
     if (activeMatch.mode === "bot" && activeMatch.botLevel === 5 && typeof AdaptiveBot !== "undefined" && typeof AdaptiveBot.updateAfterMatch === "function") {
         AdaptiveBot.updateAfterMatch(winner);
+        window.updateTicTacToeAdaptiveStrengthUI(AdaptiveBot.getSkillValue());
     }
 
     let message = "";
     let matchFinished = false;
 
-    if (activeMatch.roundMode === "short") {
-        const needed = Math.floor(activeMatch.totalRounds / 2) + 1;
-        if (scoreX >= needed || scoreO >= needed) {
-            matchFinished = true;
-            message = scoreX > scoreO? "Gesamtsieger: X" : "Gesamtsieger: O";
-        } else if (roundsPlayed >= activeMatch.totalRounds) {
-            matchFinished = true;
-            message = scoreX > scoreO? "Gesamtsieger: X" : scoreO > scoreX? "Gesamtsieger: O" : "Match Unentschieden!";
-        } else {
-            message = winner === "draw"? "Unentschieden!" : `${winner} gewinnt Runde ${roundsPlayed}!`;
-        }
-
-    } else if (activeMatch.roundMode === "tournament") {
-        if (roundsPlayed >= activeMatch.totalRounds) {
-            if (scoreX === scoreO) {
-                activeMatch.totalRounds++;
-                message = "Verlängerung! Gleichstand";
-            } else {
-                matchFinished = true;
-                message = `Gesamtsieger: ${scoreX > scoreO? "X" : "O"}`;
-            }
-        } else {
-            message = winner === "draw"? "Unentschieden!" : `${winner} gewinnt Runde ${roundsPlayed}!`;
-        }
-
-    } else { /* full */
-        if (roundsPlayed >= activeMatch.totalRounds) {
-            matchFinished = true;
-            if (scoreX > scoreO) message = `Gesamtsieger: X ${scoreX}:${scoreO}`;
-            else if (scoreO > scoreX) message = `Gesamtsieger: O ${scoreX}:${scoreO}`;
-            else message = `Gesamt: Unentschieden! ${scoreX}:${scoreO}`;
-        } else {
-            message = winner === "draw"? "Unentschieden!" : `${winner} gewinnt Runde ${roundsPlayed}!`;
-        }
+    const winsNeeded = Math.floor(activeMatch.totalRounds / 2) + 1;
+    if (scoreX >= winsNeeded || scoreO >= winsNeeded) {
+        matchFinished = true;
+    } else {
+        message = winner === "draw"
+            ? "Unentschieden! Die Runde wird wiederholt."
+            : `${winner} gewinnt Runde ${roundsPlayed}!`;
     }
-
     matchOver = matchFinished;
     applySettingsLock(!matchFinished);
 
 if(matchFinished){
-    let winnerText = "";
-    if (scoreX > scoreO) winnerText = "Gesamtsieger: X";
-    else if (scoreO > scoreX) winnerText = "Gesamtsieger: O";
-    else winnerText = "Gesamt: Unentschieden!";
-    status.textContent = `${winnerText} · Klicke 'Neues Spiel'`;
-    winnerBanner.textContent = winnerText;
-    winnerBanner.classList.add("show");
+    status.textContent = "Match beendet · Starte ein neues Spiel";
     reset.textContent = "Neues Spiel";
     syncMobileGameAction();
     } else {
         status.textContent = message;
-    winnerBanner.classList.remove("show");
-    winnerBanner.textContent = "";
-    reset.textContent = "Neue Runde";
+    reset.textContent = "Nächste Runde";
     syncMobileGameAction();
         startNextRoundCountdown();
     }
@@ -637,6 +652,8 @@ if(matchFinished){
 
 /* Reset - ÃœBERARBEITET */
 function resetGame(full = true) {
+    showGameScreen();
+    board.classList.remove("is-locked");
     savedInSetup = false;
     ["scoreX", "scoreO"].forEach(id => document.getElementById(id).classList.remove("winner"));
     cancelPendingBotMove();
@@ -665,8 +682,6 @@ function resetGame(full = true) {
         scoreDraw = 0;
         roundsPlayed = 0;
         updateScore(scoreX, scoreDraw, scoreO);
-		winnerBanner.classList.remove("show");
-        winnerBanner.textContent = "";
     }
 
     current = startingPlayer;
@@ -679,7 +694,7 @@ function resetGame(full = true) {
             enabled: true
         })
         : "";
-    const roundLabel = full ? `Runde 1/${activeMatch.totalRounds}` : `Runde ${roundsPlayed + 1}/${activeMatch.totalRounds}`;
+    const roundLabel = `Runde ${full ? 1 : roundsPlayed + 1}`;
     status.textContent = `${roundLabel} - ${current} beginnt`;
     window.updateTicTacToeAdaptiveStrengthUI(adaptiveSkillValue);
     reset.textContent = "Spiel abbrechen";
@@ -701,7 +716,7 @@ function showSetupScreen() {
     waitingForNextRound = false;
     matchOver = false;
     applySettingsLock(false);
-    status.textContent = "Einstellungen wählen und 'Neues Spiel' klicken";
+    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
     reset.textContent = "Neues Spiel";
     syncMobileGameAction();
     updateResumeAction();
@@ -727,8 +742,12 @@ function saveAndReturnToSetup() {
 }
 
 function showGameScreen() {
-    if (!mobilePrototype) return;
-    screenController?.showGame();
+    if (mobilePrototype) screenController?.showGame();
+    else {
+        setupScreen.hidden = false;
+        gameScreen.hidden = false;
+        document.body.classList.add("game-active");
+    }
     browserBackGuard?.arm?.();
     fullscreenController?.requestIfChosen();
 }
@@ -753,12 +772,13 @@ function abortMatch() {
     roundsPlayed = 0;
 
     board.classList.add("locked");
+    board.classList.add("is-locked");
+    board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
     board.tabIndex = -1;
     updateScore(scoreX, scoreDraw, scoreO);
-    winnerBanner.classList.remove("show");
-    winnerBanner.textContent = "";
-    status.textContent = "Einstellungen ändern und 'Neues Spiel' klicken";
-    reset.textContent = "Neues Spiel";
+    document.body.classList.remove("game-active");
+    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
+    reset.textContent = "Jetzt spielen";
     applySettingsLock(false);
     render();
     window.TicTacToeStorage?.clear?.();
@@ -766,6 +786,31 @@ function abortMatch() {
 
 /* NEU: Reset Button Logik */
 reset.onclick = () => {
+    const saved = window.TicTacToeStorage?.load?.();
+    const savedGameAvailable = isValidSavedState(saved) && !saved.matchOver;
+    if (!document.body.classList.contains("game-active") && savedGameAvailable) {
+        const previousResetRect = reset.getBoundingClientRect();
+        window.TicTacToeStorage?.clear?.();
+        savedInSetup = false;
+        cells = Array(9).fill(null);
+        current = "X";
+        scoreX = 0;
+        scoreO = 0;
+        scoreDraw = 0;
+        roundsPlayed = 0;
+        winRowGlobal = null;
+        board.classList.add("is-locked");
+        board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
+        updateScore(0, 0, 0);
+        applySettingsLock(false);
+        resumeSavedButton.hidden = true;
+        reset.textContent = "Jetzt spielen";
+        status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
+        updateSetupBoardPreview(null);
+        render();
+        window.AndisSetupActions.animateStartButtonToCenter(reset, previousResetRect);
+        return;
+    }
     if (mobilePrototype && gameOver && !waitingForNextRound && !matchOver) {
         showGameScreen();
         resetGame(true);
@@ -779,6 +824,7 @@ reset.onclick = () => {
         resetGame(true);
     } else {
         abortMatch();
+        if (mobilePrototype) showSetupScreen();
     }
 };
 
@@ -798,8 +844,8 @@ function init() {
     board.classList.add('locked');
     board.tabIndex = -1;
     matchOver = false;
-    status.textContent = "Einstellungen wählen und 'Neues Spiel' klicken";
-    reset.textContent = "Neues Spiel";
+    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
+    reset.textContent = "Jetzt spielen";
     syncMobileGameAction();
     updateResumeAction();
     render();
@@ -820,40 +866,6 @@ reset.addEventListener('click', () => {
 function saveOnPageExit() { if (hasSavableGame()) saveCurrentGame(); }
 window.addEventListener("beforeunload", saveOnPageExit);
 
-resumeDecline.addEventListener("click", () => {
-    playUiClick(0.2);
-    closeResumeConfirm();
-    window.TicTacToeStorage?.clear?.();
-    updateResumeAction();
-    document.getElementById("btnPlayers")?.focus({ preventScroll: true });
-});
-resumeAccept.addEventListener("click", () => {
-    playUiClick(0.2);
-    const saved = pendingSavedState;
-    closeResumeConfirm();
-    restoreSavedGame(saved);
-});
-resumeConfirmBackdrop.addEventListener("click", event => {
-    if (event.target === resumeConfirmBackdrop) closeResumeConfirm();
-});
-document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !resumeConfirmBackdrop.hidden) {
-        event.preventDefault();
-        closeResumeConfirm();
-    } else if (event.key === "Tab" && !resumeConfirmBackdrop.hidden) {
-        const focusable = [resumeDecline, resumeAccept];
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-        }
-    }
-});
-
 const backBtn = document.getElementById("backIcon");
 init();
 
@@ -861,7 +873,7 @@ const savedTicTacToe = window.TicTacToeStorage?.load?.();
 if (isValidSavedState(savedTicTacToe) && !savedTicTacToe.matchOver) {
     const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
     if (returnedFromGuide) restoreSavedGame(savedTicTacToe);
-    else requestResume(savedTicTacToe);
+    else updateResumeAction();
 }
 
 backBtn?.addEventListener("click", event => {

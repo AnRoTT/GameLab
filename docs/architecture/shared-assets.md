@@ -24,21 +24,24 @@ Entwicklungstests und Laborcode gehören nicht in `Shared/` oder Spielordner.
 
 | Datei | Aufgabe und Grenze |
 |---|---|
+| `storageCore.js` | Gemeinsames Lesen, Schreiben und Löschen von JSON-Spielständen; `save`, `clear` und `discard` melden Erfolg als Boolean; `discard` unterbindet anschließend das erneute Speichern bis zum Neuladen. Schlüssel und spielbezogene Validierung bleiben im Spiel; Deutsche Dame erhält seine Altformat-Unterstützung. Abalone nutzt weiterhin seinen spezialisierten Speicher. |
 | `soundManager.js` | Soundstatus, Stummschaltung, gemeinsame Soundaufrufe und Pfade zu `assets/sounds/`. Die Spiele lösen die passenden Sounds aus. |
-| `mobileLayout.js` | Mobile-Erkennung, Umschalten von Setup und Partie und Vollbildsteuerung. |
+| `mobileLayout.js` | Mobile-Erkennung, Umschalten von Setup und Partie, gemeinsame Board-Stage-Verschiebung und Vollbildsteuerung. Die Spiele liefern Board-Element und Stage; deren Größe und Geometrie bleiben lokal. |
 | `boardLayout.js` | Ereignisbindung und Messhilfen für responsive Bretter. Die konkrete Geometrie berechnet das Spiel. |
 | `navigationGuard.js` | Hilfen für Zurück- und Browsernavigation; das Spiel übergibt Zustandsabfragen und Aktionen. |
 | `matchConfirm.js` | Gemeinsamer Bestätigungsdialog für Abbruchaktionen. |
-| `resumeGameDialog.js` | Baut den gemeinsamen Wiederherstellungsdialog auf; Erkennung, Befüllung und Wiederaufnahme bindet das Spiel an. |
-| `savedGameNotice.js`, `savedGameNotice.css` | Zeitgesteuerter Speicherhinweis und Darstellung; die Speicherung selbst liegt im Spiel. |
+| `savedGameNotice.js`, `savedGameNotice.css` | Zeitgesteuerter Speicherhinweis; Abschlussaktionen laufen unabhängig von nachfolgenden Meldungen, `hide()` bricht ausstehende Aktionen bewusst ab. |
 | `settingsMenu.js` | Gemeinsames Zahnradmenü, Sound-, Vollbild- und Löschaktionen. Das Spiel stellt passende DOM-Elemente und Datenattribute bereit. |
+| `foundry-design.css` | Gemeinsame, opt-in visuelle Foundry-Komponenten und das mobile Split-Raster aus Info-/Setupbereich und Brettfläche. Spielseiten aktivieren sie über die Body-Klasse `foundry-design`; Brettgeometrie und spielbezogene Maße bleiben lokal. Maße und Gestaltung der adaptiven Stärkeleiste sind zentral festgelegt. |
+| `adaptiveStrength.js` | Gemeinsames Setzen des adaptiven Füllstands und Starten der Foundry-Einblendanimation. Das Spiel liefert den berechneten Prozentwert und entscheidet anhand des Spielzustands, wann animiert wird. |
 | `buttonOverflow.js` | Behandelt zu lange Beschriftungen gemeinsamer Buttons. |
-| `botTiming.js` | Gemeinsame Mindestwartezeit beim ersten Botzug; `BOT_TIMING.md` beschreibt die Regel. |
+| `botTiming.js` | Mindestwartezeit beim ersten Botzug und optionaler Generationenzähler zum Entwerten veralteter Botaktionen; Timer bleiben im Spiel. |
+| `setupActions.js` | Gemeinsame Animation des Startbuttons beim Wechsel von gespeicherter Vorschau zu neuem Spiel. |
 | `difficultyCore.js` | Gemeinsame Difficulty-Berechnung und Hilfen für Botstärke und Suche; Spielregeln bleiben im Core. |
 | `ocr/` | Lokal mitgelieferte OCR-Laufzeitdateien für Sudoku; Versionen und gemeinsames Update stehen in `Shared/ocr/README.md`. |
 
 Module nur entsprechend ihrem tatsächlichen Bedarf einbinden. IDs,
-`data-game-storage`, gegebenenfalls `data-adaptive-bot`, Initialisierung und
+`data-game-storage`, gegebenenfalls `data-adaptive-bot` und `data-player-storage-keys` (Adaptive- und Profil-Schlüssel), Initialisierung und
 Script-Reihenfolge anhand des aktuellen Codes prüfen. Das Zahnradmenü fügt den
 mobilen Vollbildbutton hinzu, wenn der Fullscreen-Controller bereits existiert.
 Bei Änderungen an Shared-Abhängigkeiten alle betroffenen Spiele berücksichtigen.
@@ -49,11 +52,7 @@ Zwei konkrete Integrationsgrenzen des aktuellen Bestands:
   „Spiel abbrechen“, „Match abbrechen“ oder „Match beenden“. Andere Texte
   werden davon nicht automatisch erfasst. Alternativ kann die explizite
   `AndisMatchConfirm.request`-Schnittstelle verwendet werden.
-- `settingsMenu.js` liest die Namen des Spielspeichers und adaptiven Bots aus
-  den Body-Datenattributen. Die Zuordnung einiger Profil-Cores und UI-Updates
-  zum Zurücksetzen der Spielerwerte ist derzeit spielbezogen im Modul
-  hinterlegt. Bei einem neuen Spiel ist die vollständige Reset-Anbindung daher
-  ausdrücklich zu prüfen; das Datenattribut allein beweist sie nicht.
+- `settingsMenu.js` nutzt `data-adaptive-bot` sowie optional `data-profile-core`, `data-profile-object` und `data-profile-ui`. Das jeweilige Spiel legt darüber fest, welche Spielerwerte und Profilobjekte zurückgesetzt werden. Spielstände werden getrennt gelöscht. Neue Spiele müssen ihre Reset-Anbindung und ihre UI-Aktualisierung prüfen.
 
 ## Aktuelle Sounds
 
@@ -63,6 +62,7 @@ Zwei konkrete Integrationsgrenzen des aktuellen Bestands:
 | `Small_Chip_Drop.mp3` | `playSmallChipDrop()` für Spielaktionen in Tic-Tac-Toe, Othello, Mühle und Deutsche Dame. |
 | `Big_Chip_Drop.mp3` | `playBigChipDrop()` bei Quarto. |
 | `Falling_Chip_Drop.mp3` | `playFallingChipDrop()` bei 4 Gewinnt. |
+| `marple_clack.mp3`, `marple_falling.mp3` | Abalone: Schieben beziehungsweise Herausfallen von Kugeln. |
 | `Error_Tock.mp3` | `playError()` für Fehlertöne in 4 Gewinnt, Othello und Quarto. |
 
 Alle Spiele lösen Sounds über `AndisSound` im gemeinsamen Soundmanager aus;

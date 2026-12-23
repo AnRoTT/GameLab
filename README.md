@@ -10,6 +10,7 @@ Die Spiele können direkt über GitHub Pages gespielt werden:
 
 ## Enthaltene Spiele
 
+- **Abalone** - klassisches Kugelspiel mit Botgegner und adaptiver Schwierigkeit
 - **Tic-Tac-Toe** – Botgegner und adaptive Schwierigkeit
 - **4 Gewinnt** – Botgegner und adaptive Schwierigkeit
 - **Othello** – Botgegner und adaptive Schwierigkeit

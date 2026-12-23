@@ -6,6 +6,15 @@ Vor jeder Aufgabe `docs/index.md` lesen. Danach abhängig vom Auftrag die dort
 verlinkten Workflows, Regeln und, sofern lokal vorhanden, Knowledge-Einträge lesen. Vor Änderungen
 vorhandenes Knowledge prüfen und bestehendes Verhalten bewusst erhalten.
 
+## Zentrale Lessons-Learned-Datenbank
+
+Bei passenden Entwicklungsaufgaben die zentrale Lessons-Learned-Datenbank
+gemäß [`docs/workflows/lessons-learned.md`](docs/workflows/lessons-learned.md)
+nur lesend und gezielt verwenden. Der dort beschriebene Ablauf gilt für alle
+Spiele unter `DEV/`. Er gewährt keinen zusätzlichen Datei-, Laufwerks- oder
+Schreibzugriff. Zentrale Einträge und Indizes werden ausschließlich im
+zentralen Lessons-Learned-Arbeitsbereich bearbeitet.
+
 Für neue Spiele zusätzlich `docs/reference/new-game-standard.md` lesen. Bei
 Arbeiten am Bot-Labor oder seiner Anbindung auch `../Labor/AGENTS.md` lesen,
 sofern das separat verwaltete Labor vorhanden ist.

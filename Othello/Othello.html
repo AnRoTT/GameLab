@@ -1,109 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Othello / Reversi</title>
-    <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="style.css?v=20261223-foundry-adaptive">
+    <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry">
     <link rel="stylesheet" href="../Shared/savedGameNotice.css">
 </head>
-<body class="game-page game-othello" data-mobile-orientation="both" data-adaptive-bot="OthelloAdaptiveBot" data-game-storage="OthelloStorage">
-<a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Othello">Anleitung</a>
-<button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
-<span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">🔊</span>
+<body class="game-page game-othello foundry-design" data-mobile-orientation="both" data-adaptive-bot="OthelloAdaptiveBot" data-game-storage="OthelloStorage" data-profile-core="OthelloAICore" data-profile-ui="updateOthelloAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-othello-adaptive andis-game-foundry-othello-player-profile">
+    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Othello">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">&#128266;</span>
+    <button id="backIcon" class="secondary-button" type="button" style="display:none">Menü</button>
 
-<div id="backIcon">⟵ Menü</div>
+    <main class="app">
+        <div class="desktop-stage">
+            <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
+                <h1 id="setupTitle" class="game-title">Othello</h1>
+                <div id="settingsPanel" class="settings foundry-settings-card">
+                    <div class="cycle-group setting-row">
+                        <span class="label">Spieler</span>
+                        <button id="modeBtn" class="cycle-button" type="button">1 Spieler</button>
+                    </div>
+                    <div class="cycle-group setting-row">
+                        <span class="label">Match</span>
+                        <button id="matchBtn" class="cycle-button" type="button">Einzelrunde</button>
+                    </div>
+                    <div id="botOpponentRow" class="opponent-pair setting-row">
+                        <div class="cycle-group">
+                            <span class="label">Gegner</span>
+                            <button id="botLevelBtn" class="cycle-button" type="button">Anfänger</button>
+                        </div>
+                        <div class="cycle-group">
+                            <span class="label">Anpassung</span>
+                            <button id="adaptSpeedBtn" class="cycle-button" type="button">Normal</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-actions">
+                    <button id="startBtn" class="primary-button" type="button">Jetzt spielen</button>
+                    <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
+                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
+                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+                    </div>
+                </div>
+            </section>
 
-    <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
-    <h1 id="setupTitle" class="title game-title setup-screen-title">Othello</h1>
+            <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
+                <header class="game-screen-header">
+                    <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zurück zu den Spieleinstellungen">Zurück</button>
+                    <h1 class="game-title">Othello</h1>
+                    <div class="game-screen-controls">
+                        <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">Vollbild</button>
+                    </div>
+                </header>
 
-    <!-- Einstellungen -->
-    <div id="settingsPanel" class="menu settings">
-        <div class="cycle-group setting-row">
-            <div class="label">Spieler</div>
-            <button id="modeBtn" class="cycle-button">1 Spieler</button>
-        </div>
-        <div class="cycle-group setting-row">
-            <div class="label">Zughilfe</div>
-            <button id="moveHintsBtn" class="cycle-button">Ein</button>
-        </div>
-        <div class="cycle-group setting-row">
-            <div class="label">Match</div>
-            <button id="matchBtn" class="cycle-button">Einzelrunde</button>
-        </div>
-        <div id="botOpponentRow" class="opponent-pair setting-row">
-            <div class="cycle-group">
-                <div class="label">Gegner:</div>
-                <button id="botLevelBtn" class="cycle-button">Anfänger</button>
-            </div>
-            <div class="cycle-group">
-                <div class="label">Anpassung:</div>
-                <button id="adaptSpeedBtn" class="cycle-button">Normal</button>
-            </div>
-        </div>
-    </div>
+                <div class="game-side-panel">
+                    <div id="gameInfo" class="game-info foundry-info-card foundry-game-badge">
+                        <div id="status" class="status">Wähle den Modus und starte</div>
+                        <div id="matchLine" class="match-line" aria-live="polite">Einzelrunde</div>
+                        <div id="scoreboard" class="scoreboard" role="group" aria-label="Spielstand">
+                            <div id="scorePlayer1Card" class="score score-player score-black foundry-player-score">
+                                <i id="scorePlayer1Marker" class="score-marker" aria-hidden="true"></i>
+                                <span id="scorePlayer1Label">Spieler 1</span><b id="scorePlayer1">2</b>
+                            </div>
+                            <div id="matchScore" class="match-score" aria-label="Matchstand" hidden>0 : 0</div>
+                            <div id="scorePlayer2Card" class="score score-player score-white foundry-player-score">
+                                <i id="scorePlayer2Marker" class="score-marker" aria-hidden="true"></i>
+                                <span id="scorePlayer2Label">Bot</span><b id="scorePlayer2">2</b>
+                            </div>
+                        </div>
+                        <div id="adaptiveStrengthPanel" class="adaptive-panel" aria-hidden="true">
+                            <div class="adaptive-strength-row">
+                                <span class="adaptive-strength-label">Adaptive Spielstärke</span>
+                                <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielstärke" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35"><span id="adaptiveStrengthBar" class="adaptive-strength-fill"></span></div>
+                                <strong id="adaptiveStrengthValue" class="adaptive-strength-value">35%</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mobile-game-actions">
+                        <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
+                    </div>
+                </div>
 
-    <div class="game-actions">
-        <button id="startBtn" class="primary-button">Jetzt spielen</button>
-        <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-        <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-            <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
+                <div id="boardWrapper" class="board-wrapper foundry-preview-shell is-locked" data-preview-label="Vorschau – Spiel noch nicht gestartet">
+                    <div id="board" class="board disabled" role="grid" tabindex="-1" aria-label="Othello-Spielbrett" aria-disabled="true"></div>
+                </div>
+            </section>
+
+            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="Othello-Spielbrett"></div>
         </div>
-    </div>
-    </section>
-    <div id="resumeConfirmBackdrop" class="othello-confirm-backdrop" data-dialog-prefix="othello" hidden></div>
+    </main>
+
     <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
-    <section id="extraSettings" class="extra-settings" hidden>
+    <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen">
         <h2>Einstellungen</h2>
-        <button id="settingsSound" class="settings-action" type="button">🔊 Sound an</button>
+        <button id="settingsSound" class="settings-action" type="button">Sound an/aus</button>
         <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
     </section>
+    <footer class="footer">Andis Game Foundry | Othello | by Andreas Rollinger | 2026.12.23</footer>
 
-    <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
-    <div class="game-screen-header">
-        <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zurück zu den Spieleinstellungen">← Zurück</button>
-        <h1 class="game-title">Othello</h1>
-        <div class="game-screen-controls">
-            <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">⛶ Vollbild</button>
-        </div>
-    </div>
-
-    <div class="game-side-panel">
-<!-- Infoleiste -->
-<div id="gameInfo" class="game-info game-content">
-    <div id="status" class="status">Wähle den Modus und starte</div> <!-- DIESE ZEILE NEU -->
-    <div id="matchLine" class="match-line">Einzelrunde</div>
-    <div class="score-bar">
-        <span><span id="scoreBlackLabel">Spieler 1</span>: <span id="scoreBlack">2</span></span>
-        <span id="matchScore" class="win-score" hidden>0:0</span>
-        <span><span id="scoreWhiteLabel">Spieler 2</span>: <span id="scoreWhite">2</span></span>
-    </div>
-    <div id="adaptiveStrengthPanel" class="adaptive-strength" hidden>
-        <span class="adaptive-strength-label">Adaptive Stärke</span>
-        <span class="adaptive-strength-track" aria-label="Adaptive Stärke 35 von 100">
-            <span id="adaptiveStrengthBar"></span>
-        </span>
-        <span id="adaptiveStrengthValue" class="adaptive-strength-value">35%</span>
-    </div>
-</div>
-
-    <div class="mobile-game-actions">
-        <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
-    </div>
-    </div>
-
-    <!-- Spielfeld -->
-    <div id="boardWrapper" class="game-content">
-        <div id="board" class="board disabled"></div>
-    </div>
-
-    </section>
-
-    <footer class="footer">Andis Game Foundry | Othello | by Andreas Rollinger | 2026.10.31</footer>
-<script src="../Shared/soundManager.js?v=20261120-1"></script>
-<script src="../Shared/difficultyCore.js?v=20260902-4"></script>
-<script src="settings.js?v=20260831-2"></script>
+    <script src="../Shared/soundManager.js?v=20261120-1"></script>
+    <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
+    <script src="settings.js?v=20260831-2"></script>
     <script src="aiCore.js?v=20260904-1"></script>
     <script src="manuellBot.js?v=20260904-1"></script>
     <script src="adaptiveBot.js?v=20260904-1"></script>
@@ -111,23 +112,19 @@
     <script src="../Shared/mobileLayout.js"></script>
     <script src="../Shared/navigationGuard.js"></script>
     <script src="../Shared/boardLayout.js"></script>
-    <script src="../Shared/savedGameNotice.js"></script><script src="../Shared/resumeGameDialog.js"></script>
-    <script src="storage.js"></script>
-    <script src="game.js?v=20261120-1"></script>
+    <script src="../Shared/savedGameNotice.js"></script>
+    <script src="../Shared/storageCore.js"></script><script src="storage.js"></script>
+    <script src="../Shared/adaptiveStrength.js?v=20261223-foundry-adaptive"></script><script src="game.js?v=20261223-foundry-adaptive"></script>
     <script src="../Shared/matchConfirm.js"></script>
     <script src="../Shared/settingsMenu.js"></script>
-<script src="../Shared/buttonOverflow.js"></script>
-<script>
-    const menuButtonInline = document.getElementById("backIcon");
-    menuButtonInline.style.display =
-        new URLSearchParams(location.search).get("menu") === "1" ? "block" : "none";
-    document.getElementById("helpIcon").addEventListener("click", (event) => {
-        event.preventDefault();
-        window.AndisSound?.playUiClick?.(0.22);
-        setTimeout(() => {
-            window.location.href = document.getElementById("helpIcon").href;
-        }, 100);
-    });
-</script>
+    <script src="../Shared/buttonOverflow.js"></script>
+    <script>
+        document.getElementById("backIcon").style.display = new URLSearchParams(location.search).get("menu") === "1" ? "inline-flex" : "none";
+        document.getElementById("helpIcon").addEventListener("click", event => {
+            event.preventDefault();
+            window.AndisSound?.playUiClick?.(0.22);
+            setTimeout(() => { window.location.href = document.getElementById("helpIcon").href; }, 100);
+        });
+    </script>
 </body>
 </html>

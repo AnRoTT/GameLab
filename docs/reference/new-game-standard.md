@@ -30,8 +30,7 @@ nach deren Ende hinsichtlich Sichtbarkeit und Bedienbarkeit festlegen.
 | Rundenende | „Neue Runde“ oder entsprechende Aktion nur anbieten, wenn der gewählte Modus fortgesetzt wird. |
 | Matchende | Neues Spiel und Rückkehr zu Einstellungen entsprechend dem Spielmodus anbieten. |
 
-Bei Wiederaufnahme aus dem Hauptmenü den gemeinsamen Wiederherstellungsdialog
-verwenden. Mobile Zurückkehren in die Einstellungen und erneuter Einstieg aus
+Bei vorhandenem Spielstand eine gesperrte Vorschau und die Aktionen "Neues Spiel" und "Spiel fortsetzen" anbieten. Mobile Zurückkehren in die Einstellungen und erneuter Einstieg aus
 dem Hauptmenü sind getrennte Abläufe. Ein gespeicherter Matchzustand kann auch
 zwischen zwei abgeschlossenen Runden fortsetzbar sein.
 
@@ -52,7 +51,10 @@ im Spielkopf verfügbar; Browser können Vollbild beim Seitenwechsel beenden.
   erkennbar sein. Matchstand und aktuelle Rundennummer sind unterschiedliche
   Angaben; nur passende Anzeigen einblenden.
 - Adaptive Stärke nur bei adaptivem Gegner zeigen; den vorgesehenen Platz im
-  Infobadge auch sonst erhalten, wenn die Darstellung ihn verwendet.
+  Infobadge auch sonst erhalten, wenn die Darstellung ihn verwendet. Die
+  Foundry-Zeile, Maße und Animation über `Shared/foundry-design.css` und
+  `Shared/adaptiveStrength.js` verwenden; Prozentwert und Aktivierungszeitpunkt
+  bleiben Teil der Spielintegration.
 - Trefferfläche, stabile Zelle und sichtbaren Stein voneinander trennen.
   Runde Objekte quadratisch halten; Markierungen auf dem sichtbaren Objekt
   beziehungsweise Ziel platzieren. Symbole an der Steingröße ausrichten.
@@ -67,7 +69,8 @@ im Spielkopf verfügbar; Browser können Vollbild beim Seitenwechsel beenden.
 
 `theme.css` enthält gemeinsame Darstellung. `Shared/settingsMenu.js`,
 `mobileLayout.js`, `boardLayout.js`, `navigationGuard.js`, `matchConfirm.js`,
-`savedGameNotice.js`, `resumeGameDialog.js` und `soundManager.js` übernehmen
+`savedGameNotice.js`, `storageCore.js`, `soundManager.js` und bei adaptiver
+Stärke `adaptiveStrength.js` übernehmen
 die jeweiligen gemeinsamen Funktionen. Bots verwenden zusätzlich
 `botTiming.js` und `difficultyCore.js`, soweit zutreffend. IDs, Datenattribute,
 Aufrufreihenfolge und Schnittstellen vor der Einbindung im aktuellen Modul

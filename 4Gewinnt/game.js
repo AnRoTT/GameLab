@@ -1,4 +1,4 @@
-﻿// --- Konfiguration ---------------------------------------------------------
+// --- Konfiguration ---------------------------------------------------------
 
 const ROWS = 6;
 const COLS = 7;
@@ -34,7 +34,6 @@ let chipDropActive = false;
 let chipDropTimer = null;
 let chipDropFrame = null;
 const CHIP_DROP_DURATION = 180;
-let resumePreviouslyFocused = null;
 let pendingSavedState = null;
 let leavingToMenu = false;
 let savedInSetup = false;
@@ -44,35 +43,29 @@ let returningToSetup = false;
 // --- DOM -------------------------------------------------------------------
 
 const boardEl = document.getElementById("board");
+const boardWrapper = document.getElementById("boardWrapper");
+const mobileBoardStage = document.getElementById("mobileBoardStage");
 const statusLine1El = document.getElementById("statusLine1");
 const matchLineEl = document.getElementById("matchLine");
 const scoreRedEl = document.getElementById("scoreRed");
 const scoreYellowEl = document.getElementById("scoreYellow");
 const matchScoreEl = document.getElementById("matchScore");
+const scoreboardEl = document.querySelector(".scoreboard");
 const adaptiveStrengthEl = document.getElementById("adaptive-strength");
 const adaptiveStrengthTrackEl = document.getElementById("adaptive-strength-track");
 const adaptiveStrengthFillEl = document.getElementById("adaptive-strength-fill");
 
 const modeButton = document.getElementById("modeButton");
 const matchButton = document.getElementById("matchButton");
-const roundActionButton = document.getElementById("roundActionButton");
 const resetGameButton = document.getElementById("resetGameButton");
 const botLevelButton = document.getElementById("botLevelButton");
 const adaptSpeedButton = document.getElementById("adaptSpeedButton");
 
-// --- Winner Banner DOM ---
-const winnerBannerEl = document.getElementById("winner-banner");
-const winnerTextEl = document.getElementById("winner-text");
-const nextRoundBtnEl = document.getElementById("next-round-btn");
 const setupScreen = document.getElementById("setupScreen");
 const gameScreen = document.getElementById("gameScreen");
 const mobileGameAction = document.getElementById("mobileGameAction");
 const mobileSettingsBack = document.getElementById("mobileSettingsBack");
 const resumeSavedButton = document.getElementById("resumeSavedButton");
-const resumeConfirmBackdrop = document.getElementById("resumeConfirmBackdrop");
-const resumeDecline = document.getElementById("resumeDecline");
-const resumeAccept = document.getElementById("resumeAccept");
-const resumeProgress = document.getElementById("resumeProgress");
 const screenController = window.AndisMobileLayout?.createScreenController?.({
     setupScreen,
     gameScreen,
@@ -80,9 +73,17 @@ const screenController = window.AndisMobileLayout?.createScreenController?.({
 });
 let mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false;
 screenController?.applyMode(mobilePrototype, false);
+const boardStageController = window.AndisMobileLayout?.createBoardStageController?.({
+    board: boardWrapper,
+    stage: mobileBoardStage,
+    body: document.body
+});
+boardStageController?.apply(mobilePrototype);
 
 screenController?.watchResponsiveMode?.((isMobile) => {
     mobilePrototype = isMobile;
+    boardStageController?.apply(isMobile);
+    updateResumeAction();
 });
 const fullscreenController = screenController?.bindFullscreen?.({
     button: fullscreenToggle,
@@ -136,7 +137,6 @@ const ACTIVE_RESET_BUTTON_TEXT = "Match beenden";
 const settingsBoard = boardEl;
 const settingsModeButton = modeButton;
 const settingsMatchButton = matchButton;
-const settingsNewGameButton = roundActionButton;
 const settingsResetGameButton = resetGameButton;
 const settingsBotLevelButton = botLevelButton;
 const settingsAdaptSpeedButton = adaptSpeedButton;
@@ -167,8 +167,7 @@ function createSavedState() {
         botLevelIndex,
         adaptSpeedIndex,
         resetButtonIndex,
-        keyboardColumn,
-        winnerText: winnerTextEl?.textContent || ""
+        keyboardColumn
     };
 }
 
@@ -206,15 +205,74 @@ function saveCurrentGame() {
 
 function updateResumeAction() {
     const saved = ConnectFourStorage.load();
-    resumeSavedButton.hidden = !mobilePrototype || !isValidSavedState(saved);
+    const available = !document.body.classList.contains("game-active") && isValidSavedState(saved);
+    resumeSavedButton.hidden = !available;
+    setupScreen.classList.toggle("has-saved-game", Boolean(available));
+    if (available) pendingSavedState = saved;
+    else pendingSavedState = null;
+}
+
+function setPreviewSurface(saved = null) {
+    const hasSavedPreview = isValidSavedState(saved);
+    boardWrapper.classList.toggle("is-locked", true);
+    boardWrapper.dataset.previewLabel = hasSavedPreview
+        ? "Vorschau: gespeichertes Spiel"
+        : "Vorschau: Spiel noch nicht gestartet";
+    boardEl.classList.add("disabled");
+    boardEl.setAttribute("aria-disabled", "true");
+    boardEl.tabIndex = -1;
+    boardEl.style.pointerEvents = "none";
+}
+
+function showSavedPreview(saved) {
+    if (!isValidSavedState(saved)) return false;
+    pendingSavedState = saved;
+    modeIndex = saved.modeIndex;
+    matchModeIndex = saved.matchModeIndex;
+    botLevelIndex = Math.max(0, Math.min(BOT_LEVELS.length - 1, saved.botLevelIndex || 0));
+    adaptSpeedIndex = Math.max(0, Math.min(ADAPT_SPEED_OPTIONS.length - 1, saved.adaptSpeedIndex ?? 1));
+    window.currentAdaptSpeedFactor = ADAPT_SPEED_FACTORS[adaptSpeedIndex];
+    currentPlayer = saved.currentPlayer;
+    startingPlayer = saved.startingPlayer;
+    scores = { [PLAYER_RED]: Number(saved.scores[PLAYER_RED]) || 0, [PLAYER_YELLOW]: Number(saved.scores[PLAYER_YELLOW]) || 0 };
+    gameOver = Boolean(saved.gameOver);
+    matchActive = Boolean(saved.matchActive);
+    roundResultProcessed = Boolean(saved.roundResultProcessed);
+    modeButton.textContent = MODE_OPTIONS[modeIndex];
+    matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+    updateBotButtonState();
+    initBoard();
+    board = saved.board.map(row => row.slice());
+    attachColumnHoverZones();
+    positionHoverZones();
+    renderSavedBoard();
+    setPreviewSurface(saved);
+    updateScoreUI();
+    updateUIStatus();
+    setMatchInProgressLocked(true);
+    resetGameButton.textContent = "Neues Spiel";
+    setupScreen.classList.add("has-saved-game");
+    return true;
+}
+
+function moveStartButtonToCenter(previousRect) {
+    if (!previousRect || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    requestAnimationFrame(() => {
+        const currentRect = resetGameButton.getBoundingClientRect();
+        const distance = previousRect.left + previousRect.width / 2 - (currentRect.left + currentRect.width / 2);
+        if (Math.abs(distance) < 1) return;
+        resetGameButton.animate([
+            { transform: `translateX(${distance}px)` },
+            { transform: "translateX(0)" }
+        ], { duration: 300, easing: "cubic-bezier(.2,.8,.3,1)" });
+    });
 }
 
 function updateBotButtonState() {
     settingsBotLevelButton.disabled = modeIndex === 0 || matchActive;
     settingsBotLevelButton.classList.toggle("button-disabled", settingsBotLevelButton.disabled);
     settingsBotLevelButton.textContent = modeIndex === 0
-        ? "2 Spieler Modus"
-        : BOT_LEVEL_KEYS[botLevelIndex] === "adaptiv" ? "Adaptiv" : BOT_LEVELS[botLevelIndex];
+        ? "2 Spieler lokal" : `Bot – ${BOT_LEVELS[botLevelIndex]}`;
     updateAdaptSpeedButtonState();
     updateAdaptiveStrengthUI();
 }
@@ -239,11 +297,6 @@ function setMatchInProgressLocked(isLocked) {
     settingsAdaptSpeedButton.classList.toggle("button-disabled", settingsAdaptSpeedButton.disabled);
 }
 
-function setNextRoundButtonState(isVisible, isEnabled) {
-    // Die Rundenaktion läuft wie bei Othello über den Hauptbutton.
-    roundActionButton.hidden = true;
-}
-
 function syncMobileGameActions() {
     if (!mobileGameAction) return;
 
@@ -265,23 +318,35 @@ function setResetButtonForRound(isRoundActive, isRoundFinished = false) {
     } else {
         settingsResetGameButton.textContent = isRoundActive
             ? "Spiel abbrechen"
-            : isRoundFinished ? "Neues Spiel" : RESET_BUTTON_STATES[resetButtonIndex];
+            : isRoundFinished ? "Neues Spiel" : "Jetzt spielen";
     }
     syncMobileGameActions();
 }
 
+let adaptiveStrengthIntroPending = false;
 function updateAdaptiveStrengthUI() {
     const isAdaptive = modeIndex === 1 && BOT_LEVEL_KEYS[botLevelIndex] === "adaptiv";
     if (!settingsAdaptiveStrength || !settingsAdaptiveTrack || !settingsAdaptiveFill) return;
-    settingsAdaptiveStrength.classList.toggle("hidden", !isAdaptive);
+    const wasActive = settingsAdaptiveStrength.classList.contains("active");
+    const gameScreenVisible = !gameScreen.hidden;
+    if (isAdaptive && mobilePrototype && !gameScreenVisible) adaptiveStrengthIntroPending = true;
+    if (!isAdaptive) adaptiveStrengthIntroPending = false;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shouldAnimate = isAdaptive && !reducedMotion && (
+        (!wasActive && (!mobilePrototype || gameScreenVisible))
+        || (adaptiveStrengthIntroPending && gameScreenVisible)
+    );
+    settingsAdaptiveStrength.classList.toggle("active", isAdaptive);
+    settingsAdaptiveStrength.setAttribute("aria-hidden", String(!isAdaptive));
     if (!isAdaptive) return;
     const strength = typeof window.ConnectFourAdaptiveBot?.getSkill === "function"
         ? window.ConnectFourAdaptiveBot.getSkill()
         : 35;
-    settingsAdaptiveTrack.style.setProperty("--skill", `${strength}%`);
-    settingsAdaptiveTrack.setAttribute("aria-label", `Adaptive Stärke ${strength} von 100`);
+    const clampedStrength = Math.max(10, Math.min(100, Number(strength) || 35));
+    settingsAdaptiveTrack.setAttribute("aria-valuenow", String(Math.round(clampedStrength)));
     if (settingsAdaptiveValue) settingsAdaptiveValue.textContent = `${strength}%`;
-    settingsAdaptiveFill.style.width = `${strength}%`;
+    if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
+    window.FoundryAdaptiveStrength.set(settingsAdaptiveFill, clampedStrength, shouldAnimate);
 }
 
 settingsModeButton.addEventListener("click", () => {
@@ -298,7 +363,6 @@ settingsMatchButton.addEventListener("click", () => {
     window.AndisSound?.playUiClick?.(0.22);
     matchModeIndex = (matchModeIndex + 1) % MATCH_OPTIONS.length;
     settingsMatchButton.textContent = MATCH_OPTIONS[matchModeIndex];
-    setNextRoundButtonState(matchModeIndex > 0, false);
     updateUIStatus();
     matchScoreEl.hidden = matchModeIndex === 0;
 });
@@ -319,21 +383,30 @@ settingsAdaptSpeedButton.addEventListener("click", () => {
     updateUIStatus();
 });
 
-settingsNewGameButton.addEventListener("click", () => {
-    if (roundActionButton.disabled || matchModeIndex === 0 || !matchActive || !gameOver) return;
-    window.AndisSound?.playUiClick?.(0.22);
-    startNewRound();
-});
-
 settingsResetGameButton.addEventListener("click", () => {
     window.AndisSound?.playUiClick?.(0.22);
+    if (pendingSavedState && !document.body.classList.contains("game-active")) {
+        const previousRect = resetGameButton.getBoundingClientRect();
+        ConnectFourStorage.clear();
+        pendingSavedState = null;
+        gameOver = false;
+        matchActive = false;
+        roundResultProcessed = false;
+        resetMatchOnly();
+        setPreviewSurface();
+        resetGameButton.textContent = "Jetzt spielen";
+        updateResumeAction();
+        updateBotButtonState();
+        moveStartButtonToCenter(previousRect);
+        return;
+    }
     if (mobilePrototype) {
         screenController?.showGame();
         browserBackGuard?.arm?.();
         fullscreenController?.requestIfChosen();
     }
     if (gameOver) {
-        hideWinner();
+        if (matchModeIndex === 0 || !matchActive) resetMatchOnly();
         startNewRound();
         setResetButtonForRound(true);
         setMatchInProgressLocked(true);
@@ -357,6 +430,7 @@ settingsResetGameButton.addEventListener("click", () => {
 mobileGameAction?.addEventListener("click", () => {
     if (gameOver) {
     window.AndisSound?.playUiClick?.(0.22);
+        if (matchModeIndex === 0 || !matchActive) resetMatchOnly();
         if (mobilePrototype) {
             screenController?.showGame();
             browserBackGuard?.arm?.();
@@ -367,12 +441,6 @@ mobileGameAction?.addEventListener("click", () => {
     }
 
     abortMatchToSetup();
-});
-
-nextRoundBtnEl.addEventListener("click", () => {
-    window.AndisSound?.playUiClick?.(0.22);
-    hideWinner();
-    startNewRound();
 });
 
 // --- Initialisierung -------------------------------------------------------
@@ -386,9 +454,6 @@ boardEl.classList.add("disabled"); // Brett sperren
 updateUIStatus();
 setMatchInProgressLocked(false);
 setResetButtonForRound(false);
-// The next-round action is visible for stable layout, but unavailable until
-// a completed multi-round match has produced an actual next round.
-setNextRoundButtonState(false, false);
 updateBotButtonState(); // <-- NEU
 window.AndisBoardLayout?.bindBoardLayout?.({
     element: boardEl,
@@ -557,6 +622,7 @@ function updateScoreUI() {
     scoreRedEl.textContent = scores[PLAYER_RED].toString();
     scoreYellowEl.textContent = scores[PLAYER_YELLOW].toString();
     matchScoreEl.hidden = matchModeIndex === 0;
+    scoreboardEl.classList.toggle("has-match", matchModeIndex !== 0);
     document.querySelectorAll(".score.winner").forEach(score => score.classList.remove("winner"));
 }
 
@@ -569,10 +635,20 @@ function updateUIStatus(message, keepLine2 = false) {
     matchLineEl.textContent = matchModeIndex === 0
         ? "Einzelrunde"
         : "Abwechselnd";
+    scoreboardEl.classList.toggle("has-match", matchModeIndex !== 0);
     // A completed round owns the status line. No later refresh may make it
     // look like the next turn has already started.
     if (gameOver || roundResultProcessed) {
-        statusLine1El.textContent = "Runde beendet. Starte eine neue Runde.";
+        const winner = connectFourAICore.findWinner(board)?.player;
+        statusLine1El.textContent = winner
+            ? `${playerName(winner)} gewinnt die Runde.`
+            : "Unentschieden.";
+        updateAdaptiveStrengthUI();
+        return;
+    }
+
+    if (!matchActive) {
+        statusLine1El.textContent = message || "Einstellungen wählen und 'Jetzt spielen' klicken";
         updateAdaptiveStrengthUI();
         return;
     }
@@ -610,12 +686,14 @@ function startNewRound() {
 
     try {
     if (!matchActive) matchActive = true;
-    hideWinner(); // Banner ausblenden falls es noch da ist
     cancelPendingBotMove();
     roundToken += 1;
     boardEl.classList.remove("disabled");
     boardEl.tabIndex = 0;
     boardEl.style.pointerEvents = "auto"; // NEU: sicher freischalten
+	boardWrapper.classList.remove("is-locked");
+	boardWrapper.removeAttribute("data-preview-label");
+	boardEl.removeAttribute("aria-disabled");
 	clearGhost();
     gameOver = false;
     roundResultProcessed = false;
@@ -627,7 +705,6 @@ function startNewRound() {
     updateUIStatus("Runde gestartet.");
     setMatchInProgressLocked(true);
     setResetButtonForRound(true);
-    setNextRoundButtonState(matchModeIndex > 0, false);
     saveCurrentGame();
     maybeBotMove(true);
     } finally {
@@ -658,29 +735,13 @@ function renderSavedBoard() {
     if (winner?.coordinates) highlightWin(winner.coordinates);
 }
 
-function closeResumeConfirm() {
-    resumeConfirmBackdrop.hidden = true;
-    pendingSavedState = null;
-    resumePreviouslyFocused?.focus?.({ preventScroll: true });
-    resumePreviouslyFocused = null;
-}
-
-function requestResume(saved) {
-    pendingSavedState = saved;
-    resumePreviouslyFocused = document.activeElement;
-    const filled = saved.board.flat().filter(Boolean).length;
-    const total = saved.board.flat().length;
-    resumeProgress.textContent = `${MODE_OPTIONS[saved.modeIndex]} · ${filled} von ${total} Feldern belegt`;
-    resumeConfirmBackdrop.hidden = false;
-    resumeAccept.focus();
-}
-
 function restoreSavedGame(saved) {
     if (!isValidSavedState(saved)) return false;
     cancelPendingBotMove();
     clearDropAnimation();
     roundToken += 1;
     savedInSetup = false;
+    pendingSavedState = null;
     modeIndex = saved.modeIndex;
     matchModeIndex = saved.matchModeIndex;
     botLevelIndex = Math.max(0, Math.min(BOT_LEVELS.length - 1, saved.botLevelIndex || 0));
@@ -703,13 +764,14 @@ function restoreSavedGame(saved) {
     attachColumnHoverZones();
     positionHoverZones();
     renderSavedBoard();
+    boardWrapper.classList.remove("is-locked");
+    boardWrapper.removeAttribute("data-preview-label");
+    boardEl.removeAttribute("aria-disabled");
     boardEl.classList.toggle("disabled", gameOver || !matchActive);
     boardEl.tabIndex = gameOver || !matchActive ? -1 : 0;
     boardEl.style.pointerEvents = gameOver || !matchActive ? "none" : "auto";
     updateKeyboardColumnFocus();
     updateScoreUI();
-    if (gameOver) showWinner(saved.winnerText || "Runde beendet.");
-    else hideWinner();
     setMatchInProgressLocked(true);
     setResetButtonForRound(matchActive, gameOver);
     updateUIStatus();
@@ -808,13 +870,12 @@ function maybeBotMove(isOpeningMove = false) {
 
     baseTime = baseTime + Math.random() * 400 - 200;
     baseTime = window.getBotMoveDelay(baseTime, isOpeningMove);
-    // Wait slightly longer than the player chip animation, then use one
-    // direct timer instead of recursively polling chipDropActive.
-    baseTime = Math.max(CHIP_DROP_DURATION + 40, baseTime);
-
     updateUIStatus(`Gelb denkt...`, true);
+    const budget = window.createBotThinkBudget(baseTime);
+    const plannedColumn = chooseBotColumn(level);
 
-    botTimeoutId = setTimeout(() => { botMove(token); }, baseTime);
+    // Keep the existing minimum spacing after a chip drop as a presentation delay.
+    botTimeoutId = setTimeout(() => { botMove(token, plannedColumn); }, Math.max(CHIP_DROP_DURATION + 40, budget.remaining()));
 }
 
 function cancelPendingBotMove() {
@@ -824,26 +885,26 @@ function cancelPendingBotMove() {
     }
 }
 
-function botMove(token) {
+function chooseBotColumn(level) {
+    let col = -1;
+    if (level === "adaptiv") {
+        try { col = window.getAdaptiveBotMove(); }
+        catch (error) { console.error("Adaptiver Zug übersprungen:", error); }
+    } else if (typeof getManualConnectFourMove === "function") {
+        col = getManualConnectFourMove({ board, level, player: PLAYER_YELLOW, opponent: PLAYER_RED });
+    }
+    if (!Number.isInteger(col) || col < 0 || col >= COLS) col = -1;
+    if (col === -1) {
+        const availableColumns = connectFourAICore.getAvailableColumns(board);
+        col = availableColumns.length ? availableColumns[Math.floor(Math.random() * availableColumns.length)] : -1;
+    }
+    return col;
+}
+
+function botMove(token, plannedColumn = null) {
     if (token !== roundToken || gameOver || modeIndex !== 1 || currentPlayer !== PLAYER_YELLOW) return;
     const level = BOT_LEVEL_KEYS[botLevelIndex];
-    let col = -1;
-
-    if (level === "adaptiv") {
-        try {
-            col = window.getAdaptiveBotMove();
-        } catch (error) {
-            console.error("Adaptiver Zug übersprungen:", error);
-            col = -1;
-        }
-    } else if (typeof getManualConnectFourMove === "function") {
-        col = getManualConnectFourMove({
-            board,
-            level,
-            player: PLAYER_YELLOW,
-            opponent: PLAYER_RED
-        });
-    }
+    let col = Number.isInteger(plannedColumn) ? plannedColumn : chooseBotColumn(level);
 
     if (!Number.isInteger(col) || col < 0 || col >= COLS) col = -1;
 
@@ -1005,6 +1066,7 @@ function highlightWin(coords) {
 function onWin(player) {
     gameOver = true;
     boardEl.tabIndex = -1;
+    boardEl.style.pointerEvents = "none";
     cancelPendingBotMove();
     scores[player] += 1;
     updateScoreUI();
@@ -1027,9 +1089,7 @@ function onWin(player) {
     // Apply the completed-round UI only after every game-state update. This
     // prevents an adaptive/profile refresh from re-enabling the live status.
     updateUIStatus();
-    showWinner(`${playerName(player)} hat gewonnen!`);
     setMatchInProgressLocked(matchModeIndex > 0);
-    setNextRoundButtonState(matchModeIndex > 0 && matchActive, matchModeIndex > 0 && matchActive);
     saveCurrentGame();
 }
 
@@ -1050,6 +1110,7 @@ function resetMatchOnly() {
     setMatchInProgressLocked(false);
     setResetButtonForRound(false);
     boardEl.classList.add("disabled");
+    setPreviewSurface();
     boardEl.tabIndex = -1;
     boardEl.style.pointerEvents = "none";
 
@@ -1058,10 +1119,7 @@ function resetMatchOnly() {
     positionHoverZones();
     updateKeyboardColumnFocus();
 
-    updateUIStatus("Wähle Modus und klicke 'Spiel starten'");
-    setNextRoundButtonState(matchModeIndex > 0, false);
-    winnerBannerEl.classList.add("hidden");
-    nextRoundBtnEl.hidden = true;
+    updateUIStatus("Einstellungen wählen und 'Jetzt spielen' klicken");
 }
 
 function showSetupAfterSavedGame() {
@@ -1072,6 +1130,7 @@ function showSetupAfterSavedGame() {
     setResetButtonForRound(false);
     setMatchInProgressLocked(false);
     updateBotButtonState();
+    setPreviewSurface(ConnectFourStorage.load());
     updateResumeAction();
 }
 
@@ -1141,6 +1200,7 @@ function resetFullGame() {
 function onDraw() {
     gameOver = true;
     boardEl.tabIndex = -1;
+    boardEl.style.pointerEvents = "none";
     cancelPendingBotMove();
     roundResultProcessed = true;
     document.querySelectorAll(".score").forEach(score => score.classList.remove("winner"));
@@ -1159,69 +1219,14 @@ function onDraw() {
     if (matchModeIndex > 0 && matchActive) setResetButtonForRound(true, true);
 
     updateUIStatus();
-    showWinner("Unentschieden!");
     setMatchInProgressLocked(matchModeIndex > 0);
-    setNextRoundButtonState(matchModeIndex > 0 && matchActive, matchModeIndex > 0 && matchActive);
     saveCurrentGame();
-}
-
-// --- Winner Banner Funktionen ---
-function showWinner(text) {
-    winnerTextEl.textContent = text;
-    winnerBannerEl.classList.remove("hidden");
-    boardEl.style.pointerEvents = "none"; // Nur Klicks sperren, nicht ausgrauen
-    nextRoundBtnEl.hidden = true;
-}
-
-function hideWinner() {
-    winnerBannerEl.classList.add("hidden");
-    nextRoundBtnEl.hidden = true;
-    boardEl.style.pointerEvents = "auto"; // Klicks wieder erlauben
-    setNextRoundButtonState(matchModeIndex > 0, false);
 }
 
 resumeSavedButton?.addEventListener("click", () => {
     window.AndisSound?.playUiClick?.(0.22);
-    const saved = ConnectFourStorage.load();
+    const saved = pendingSavedState || ConnectFourStorage.load();
     if (isValidSavedState(saved)) restoreSavedGame(saved);
-});
-
-resumeDecline?.addEventListener("click", () => {
-    window.AndisSound?.playUiClick?.(0.22);
-    closeResumeConfirm();
-    ConnectFourStorage.clear();
-    updateResumeAction();
-    modeButton.focus({ preventScroll: true });
-});
-
-resumeAccept?.addEventListener("click", () => {
-    window.AndisSound?.playUiClick?.(0.22);
-    const saved = pendingSavedState;
-    closeResumeConfirm();
-    restoreSavedGame(saved);
-});
-
-resumeConfirmBackdrop?.addEventListener("click", event => {
-    if (event.target === resumeConfirmBackdrop) closeResumeConfirm();
-});
-
-document.addEventListener("keydown", event => {
-    if (!resumeConfirmBackdrop || resumeConfirmBackdrop.hidden) return;
-    if (event.key === "Escape") {
-        event.preventDefault();
-        closeResumeConfirm();
-        return;
-    }
-    if (event.key === "Tab") {
-        const focusable = [resumeDecline, resumeAccept].filter(Boolean);
-        if (!focusable.length) return;
-        const currentIndex = focusable.indexOf(document.activeElement);
-        const nextIndex = event.shiftKey
-            ? (currentIndex <= 0 ? focusable.length - 1 : currentIndex - 1)
-            : (currentIndex === focusable.length - 1 ? 0 : currentIndex + 1);
-        event.preventDefault();
-        focusable[nextIndex].focus();
-    }
 });
 
 function saveOnPageExit() { if (hasSavableGame()) saveCurrentGame(); }
@@ -1232,5 +1237,8 @@ const savedConnectFour = ConnectFourStorage.load();
 const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
 if (isValidSavedState(savedConnectFour)) {
     if (returnedFromGuide) restoreSavedGame(savedConnectFour);
-    else requestResume(savedConnectFour);
+    else showSavedPreview(savedConnectFour);
+} else {
+    setPreviewSurface();
 }
+

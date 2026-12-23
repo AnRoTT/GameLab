@@ -1,0 +1,32 @@
+/* Abalone-specific board geometry. Shared mobile split layout lives in
+   Shared/foundry-design.css; detection and element staging live in
+   Shared/mobileLayout.js. */
+.mobile-prototype.mobile-board-split .board-shell {
+    flex: 0 1 auto;
+    width: min(calc(11.3 * var(--spacing)), 100%);
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.mobile-prototype.mobile-board-split .board-shell.is-locked {
+    opacity: .48 !important;
+    filter: grayscale(55%) saturate(.55) drop-shadow(0 12px 14px rgba(0, 0, 0, .35));
+    pointer-events: none;
+}
+
+@media (max-width: 700px) {
+    body.game-page.game-abalone .board-shell > .board { height: 100% !important; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    body.game-page.game-abalone.mobile-prototype.mobile-board-split { padding-inline: 8px !important; }
+    .mobile-prototype.mobile-board-split .board-shell {
+        --spacing: min(calc((100vw - 32px) / 11.3), 4.3dvh, 68px);
+    }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
+    .mobile-prototype.mobile-board-split .board-shell {
+        --spacing: min(4.1vw, 8.5dvh, 34px);
+    }
+}

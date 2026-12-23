@@ -3,7 +3,6 @@
     const core = window.MuehleAICore;
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
-    const phaseEl = document.getElementById("phase");
     const hintEl = document.getElementById("actionHint");
     const adaptivePanel = document.getElementById("adaptivePanel");
     const adaptiveStrengthTrack = document.getElementById("adaptiveStrengthTrack");
@@ -26,14 +25,14 @@
     const mobileSettingsBack = document.getElementById("mobileSettingsBack");
     const backIcon = document.getElementById("backIcon");
     const resumeSavedButton = document.getElementById("resumeSavedButton");
-    const resumeConfirmBackdrop = document.getElementById("resumeConfirmBackdrop");
-    const resumeDecline = document.getElementById("resumeDecline");
-    const resumeAccept = document.getElementById("resumeAccept");
-    const resumeProgress = document.getElementById("resumeProgress");
+    const boardWrapper = document.getElementById("boardWrapper");
+    const mobileBoardStage = document.getElementById("mobileBoardStage");
     const pointPositions = [[10,10],[50,10],[90,10],[22,22],[50,22],[78,22],[34,34],[50,34],[66,34],[10,50],[22,50],[34,50],[66,50],[78,50],[90,50],[34,66],[50,66],[66,66],[22,78],[50,78],[78,78],[10,90],[50,90],[90,90]];
     let state = null, gameStarted = false, botTimer = null, gameToken = 0, keyboardPoint = 0, keyboardMode = false;
     let matchWins = { 1: 0, 2: 0 }, matchRound = 1, matchRunning = false, roundResultRecorded = false;
-    let resumePreviouslyFocused = null, pendingSavedState = null, savedInSetup = false, leavingToMenu = false, returningToSetup = false;
+    let pendingSavedState = null, savedInSetup = false, leavingToMenu = false, returningToSetup = false, newGameSetupActive = false;
+    let adaptiveStrengthIntroPending = false;
+    let mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false;
     const isComputer = () => modeSelect.value === "computer";
     const botPlayer = () => 2;
     const humanPlayer = () => 1;
@@ -91,6 +90,36 @@
             && ["slow", "normal", "fast"].includes(saved.settings.speed));
     }
 
+    function isResumableSavedState(saved) {
+        return isValidSavedState(saved)
+            && (saved.gameStarted || (saved.matchRunning && saved.state.roundStatus));
+    }
+
+    function isFinishedSavedMatchRound(saved) {
+        return isResumableSavedState(saved)
+            && saved.settings.match === "match"
+            && saved.matchRunning
+            && Boolean(saved.state.winner || saved.state.draw);
+    }
+
+    function savedGameBlocksSettings() {
+        return !gameStarted && !newGameSetupActive
+            && Boolean(pendingSavedState || isResumableSavedState(MuehleStorage.load()));
+    }
+
+    function applySavedSettings(saved) {
+        if (!isValidSavedState(saved)) return;
+        modeSelect.value = saved.settings.mode;
+        botTypeSelect.value = saved.settings.botType;
+        botLevelSelect.value = saved.settings.botLevel;
+        speedSelect.value = saved.settings.speed;
+        matchSelect.value = saved.settings.match;
+        matchWins = { 1: Number(saved.matchWins?.[1]) || 0, 2: Number(saved.matchWins?.[2]) || 0 };
+        matchRound = Math.max(1, Number(saved.matchRound) || 1);
+        matchRunning = Boolean(saved.matchRunning);
+        roundResultRecorded = Boolean(saved.roundResultRecorded);
+    }
+
     function writeSavedGame() {
         if (hasSavableGame()) return MuehleStorage.save(createSavedState());
         else MuehleStorage.clear();
@@ -102,16 +131,71 @@
     }
 
     function updateResumeAction() {
-        const saved = MuehleStorage.load();
-        resumeSavedButton.hidden = !mobilePrototype || !isValidSavedState(saved);
+        const saved = pendingSavedState || MuehleStorage.load();
+        const finishedRound = Boolean((state?.roundStatus && matchRunning)
+            || isFinishedSavedMatchRound(saved));
+        const showResume = !gameStarted && !newGameSetupActive
+            && isResumableSavedState(saved) && !finishedRound;
+        resumeSavedButton.hidden = !showResume;
+        resumeSavedButton.setAttribute("aria-hidden", String(!showResume));
+        startButton.parentElement.classList.toggle("has-resume", showResume);
+        startButton.textContent = gameStarted
+            ? "Spiel abbrechen"
+            : finishedRound
+                ? "Neue Runde"
+                : state?.roundStatus ? "Neues Spiel"
+                : showResume ? "Neues Spiel" : "Jetzt spielen";
+        return showResume;
     }
+
+
 
     function playMoveSound() { window.AndisSound?.playSmallChipDrop?.(0.18); }
     function cancelBot() { if (botTimer !== null) { clearTimeout(botTimer); botTimer = null; } gameToken += 1; }
-    function phaseLabel() { return ({ placing: "Aufbauphase", "select-source": "Stein auswählen", "select-target": "Zielpunkt auswählen", flying: "Flugphase", "remove-opponent": "Stein entfernen", "round-ended": "Runde beendet", draw: "Remis" })[state?.phase] || "Aufbauphase"; }
-    function playerName(player) { return player === 1 ? "Spieler 1" : (isComputer() ? "Bot" : "Spieler 2"); }
-    function updateSettings() { const computer = isComputer(); const adaptive = botTypeSelect.value === "adaptive"; const locked = gameStarted; modeButton.textContent = computer ? "1 Spieler" : "2 Spieler"; matchButton.textContent = matchSelect.value === "match" ? "Abwechselnd" : "Einzelrunde"; botLevelButton.textContent = !computer ? "2 Spieler Modus" : (adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[botLevelSelect.value] || "Anfänger")); modeButton.disabled = locked; matchButton.disabled = locked; botLevelButton.disabled = locked || !computer; adaptiveButton.disabled = locked || !computer || !adaptive; [modeButton, matchButton, botLevelButton, adaptiveButton].forEach(button => button.classList.toggle("button-disabled", button.disabled)); adaptiveButton.textContent = adaptive ? ({ slow: "Langsam", normal: "Normal", fast: "Schnell" }[speedSelect.value] || "Normal") : "—"; updateAdaptiveBadge(); updateMatchScore(); }
-    function updateLabels() { document.getElementById("playerOneName").textContent = playerName(1); document.getElementById("playerTwoName").textContent = playerName(2); }
+    function phaseLabel(value = state) { return ({ placing: "Aufbauphase", "select-source": "Stein auswählen", "select-target": "Zielpunkt auswählen", flying: "Flugphase", "remove-opponent": "Stein entfernen", "round-ended": "Runde beendet", draw: "Remis" })[value?.phase] || "Aufbauphase"; }
+    function whitePlayerForRound(round = matchRound, match = matchSelect.value) {
+        return match === "match" && round % 2 === 0 ? 2 : 1;
+    }
+    function colorForPlayer(player, round = matchRound, match = matchSelect.value) {
+        return player === whitePlayerForRound(round, match) ? "white" : "black";
+    }
+    function colorLabel(player, round = matchRound, match = matchSelect.value) {
+        return colorForPlayer(player, round, match) === "white" ? "Weiß" : "Schwarz";
+    }
+    function participantName(player, computer = isComputer()) {
+        return player === 1 ? "Spieler 1" : computer ? "Bot" : "Spieler 2";
+    }
+    function playerName(player, round = matchRound, match = matchSelect.value) {
+        return `${participantName(player)} (${colorLabel(player, round, match)})`;
+    }
+    function displayRoundForState(value = state, round = matchRound, running = matchRunning) {
+        const roundHasEnded = Boolean(value && (value.winner || value.draw));
+        return roundHasEnded && running ? Math.max(1, round - 1) : round;
+    }
+    function updateSettings() { const computer = isComputer(); const adaptive = botTypeSelect.value === "adaptive"; const locked = gameStarted || savedGameBlocksSettings(); modeButton.textContent = computer ? "1 Spieler" : "2 Spieler"; matchButton.textContent = matchSelect.value === "match" ? "Abwechselnd" : "Einzelrunde"; botLevelButton.textContent = !computer ? "2 Spieler lokal" : `Bot – ${adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[botLevelSelect.value] || "Anfänger")}`; modeButton.disabled = locked; matchButton.disabled = locked; botLevelButton.disabled = locked || !computer; adaptiveButton.disabled = locked || !computer || !adaptive; [modeButton, matchButton, botLevelButton, adaptiveButton].forEach(button => button.classList.toggle("button-disabled", button.disabled)); adaptiveButton.textContent = adaptive ? ({ slow: "Langsam", normal: "Normal", fast: "Schnell" }[speedSelect.value] || "Normal") : "-"; updateAdaptiveBadge(); updateMatchScore(); }
+    function updateLabels(round = displayRoundForState(), match = matchSelect.value) {
+        const playerOne = document.getElementById("scorePlayer1");
+        const playerTwo = document.getElementById("scorePlayer2");
+        const scoreboard = document.querySelector(".game-side-panel .scoreboard");
+        const oneColor = colorForPlayer(1, round, match);
+        const twoColor = colorForPlayer(2, round, match);
+        const oneName = participantName(1);
+        const twoName = participantName(2);
+        playerOne.classList.toggle("score-white", oneColor === "white");
+        playerOne.classList.toggle("score-black", oneColor === "black");
+        playerTwo.classList.toggle("score-white", twoColor === "white");
+        playerTwo.classList.toggle("score-black", twoColor === "black");
+        playerOne.setAttribute("aria-label", `${oneName}, ${colorLabel(1, round, match)}`);
+        playerTwo.setAttribute("aria-label", `${twoName}, ${colorLabel(2, round, match)}`);
+        playerOne.title = `${oneName} spielt ${colorLabel(1, round, match)}`;
+        playerTwo.title = `${twoName} spielt ${colorLabel(2, round, match)}`;
+        document.getElementById("playerOneName").textContent = oneName;
+        document.getElementById("playerTwoName").textContent = twoName;
+        const matchLine = document.getElementById("matchLine");
+        matchLine.textContent = match === "match" ? `Abwechselnd · Runde ${round}` : "Einzelrunde";
+        matchLine.title = match === "match" ? `${oneName} (${colorLabel(1, round, match)}) · ${twoName} (${colorLabel(2, round, match)})` : "Einzelrunde";
+        scoreboard?.classList.toggle("has-match", match === "match");
+    }
     function updateMobileGameAction() {
         if (!mobileGameAction) return;
         if (gameStarted) {
@@ -121,29 +205,68 @@
         const nextRoundPending = matchSelect.value === "match"
             && matchRunning
             && (state?.winner || state?.draw);
-        mobileGameAction.textContent = nextRoundPending ? "Neue Runde" : "Neues Spiel";
+        const saved = pendingSavedState || MuehleStorage.load();
+        mobileGameAction.textContent = nextRoundPending || isFinishedSavedMatchRound(saved) ? "Neue Runde" : "Neues Spiel";
     }
     function updateMatchScore() {
         const active = matchSelect.value === "match";
         matchScoreEl.textContent = `${matchWins[1]}:${matchWins[2]}`;
         matchScoreEl.hidden = !active;
+        document.querySelector(".game-side-panel .scoreboard")?.classList.toggle("has-match", active);
     }
-    function statusText() { if (!state) return "Spiel starten"; if (state.winner) return `${playerName(state.winner)} gewinnt!`; if (state.draw) return `Remis – ${state.drawReason === "repetition" ? "Stellungswiederholung" : state.drawReason === "no-progress" ? "50 Vollzüge ohne Mühle" : "keine Entscheidung"}`; return `${playerName(state.currentPlayer)} ist am Zug`; }
-    function hintText() { if (!state) return "Setze einen Stein."; if (state.winner) return `Gewinner ${playerName(state.winner)}`; if (state.draw) return "Remis"; if (state.phase === "placing") return "Wähle einen freien Punkt."; if (state.phase === "select-source" || state.phase === "flying") return "Wähle einen eigenen Stein."; if (state.phase === "select-target") return "Wähle ein markiertes Ziel."; if (state.phase === "remove-opponent") return "Entferne einen gegnerischen Stein."; return ""; }
-    function updateAdaptiveBadge() { const active = isComputer() && botTypeSelect.value === "adaptive"; const skill = Number(window.MuehleAdaptiveBot?.getAdaptiveSkill?.() ?? 35); adaptivePanel.classList.toggle("active", active); adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill)); adaptiveStrengthFill.style.width = `${skill}%`; adaptiveStrengthValue.textContent = `${skill}%`; }
+    function statusText(value = state, round = displayRoundForState(value), match = matchSelect.value) {
+        if (!value) return "Spiel starten";
+        if (value.winner) {
+            const winner = playerName(value.winner, round, match);
+            return value.roundStatus && match === "match"
+                ? `${winner} gewinnt die Runde · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
+                : `${winner} gewinnt!`;
+        }
+        if (value.draw) {
+            return value.roundStatus && match === "match"
+                ? `Remis · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
+                : `Remis - ${value.drawReason === "repetition" ? "Stellungswiederholung" : value.drawReason === "no-progress" ? "50 Vollzüge ohne Mühle" : "keine Entscheidung"}`;
+        }
+        return `${playerName(value.currentPlayer, round, match)} ist am Zug`;
+    }
+    function hintText(value = state, round = displayRoundForState(value), match = matchSelect.value) { if (!value) return "Wähle einen freien Punkt."; if (value.winner) return `Gewinner: ${playerName(value.winner, round, match)}`; if (value.draw) return "Die Partie ist unentschieden."; if (value.phase === "placing") return `${phaseLabel(value)}: Wähle einen freien Punkt.`; if (value.phase === "select-source" || value.phase === "flying") return `${phaseLabel(value)}: Wähle einen eigenen Stein.`; if (value.phase === "select-target") return `${phaseLabel(value)}: Wähle ein markiertes Ziel.`; if (value.phase === "remove-opponent") return `${phaseLabel(value)}: Entferne einen gegnerischen Stein.`; return phaseLabel(value); }
+    function updateAdaptiveBadge() {
+        const active = isComputer() && botTypeSelect.value === "adaptive";
+        const skill = Number(window.MuehleAdaptiveBot?.getAdaptiveSkill?.() ?? 35);
+        const wasActive = adaptivePanel.classList.contains("active");
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const gameScreenVisible = !gameScreen.hidden;
+        if (active && mobilePrototype && !gameScreenVisible) adaptiveStrengthIntroPending = true;
+        if (!active) adaptiveStrengthIntroPending = false;
+
+        adaptivePanel.classList.toggle("active", active);
+        adaptivePanel.setAttribute("aria-hidden", String(!active));
+        const shouldAnimate = active && !reducedMotion && ((!wasActive && (!mobilePrototype || gameScreenVisible))
+            || (adaptiveStrengthIntroPending && gameScreenVisible));
+        if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
+
+        adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill));
+        adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`);
+        window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
+        adaptiveStrengthValue.textContent = `${skill}%`;
+    }
+    window.updateMuehleAdaptiveBadge = updateAdaptiveBadge;
     function updateMuehleGeometry() {
         const boardWrapper = document.getElementById("boardWrapper");
         const landscapeMobile = document.body.classList.contains("mobile-prototype")
             && window.matchMedia("(orientation: landscape) and (max-height: 700px)").matches;
         if (landscapeMobile && boardWrapper) {
             const panelWidth = document.querySelector(".game-side-panel")?.getBoundingClientRect().width || 280;
-            const boardSize = window.AndisBoardLayout?.viewportBoard?.({
+            const availableBoardSize = window.AndisBoardLayout?.viewportBoard?.({
                 min: 240,
                 max: 600,
                 aspect: 1,
                 widthOffset: panelWidth + 40,
                 heightOffset: 58
             });
+            const boardSize = availableBoardSize
+                ? Math.min(availableBoardSize, Math.floor(window.innerHeight * 0.78))
+                : null;
             if (boardSize) boardWrapper.style.width = `${Math.floor(boardSize)}px`;
         } else if (boardWrapper) {
             boardWrapper.style.removeProperty("width");
@@ -187,8 +310,27 @@
     function render() {
         const restoreBoardFocus = boardEl.contains(document.activeElement);
         const keyboardEnabled = gameStarted && state && humanTurn();
+        const savedCandidate = pendingSavedState || (!gameStarted ? MuehleStorage.load() : null);
+        const savedPreview = !gameStarted && !state && !newGameSetupActive && isResumableSavedState(savedCandidate)
+            ? savedCandidate
+            : null;
+        const displayState = savedPreview?.state || state || core.createInitialState(1);
+        const displayMatch = savedPreview?.settings?.match || matchSelect.value;
+        const displayRound = savedPreview
+            ? displayRoundForState(savedPreview.state, Math.max(1, Number(savedPreview.matchRound) || 1), Boolean(savedPreview.matchRunning))
+            : displayRoundForState();
         const boardLocked = !gameStarted || !state || state.winner || state.draw;
         boardEl.classList.toggle("board-disabled", boardLocked);
+        const showBoardPreview = !gameStarted && (!state || Boolean(savedPreview));
+        boardWrapper.classList.toggle("is-preview", showBoardPreview);
+        boardWrapper.classList.toggle("is-locked", showBoardPreview);
+        boardWrapper.classList.toggle("has-saved-preview", Boolean(savedPreview));
+        boardWrapper.dataset.previewLabel = savedPreview
+            ? "Vorschau: gespeichertes Spiel"
+            : showBoardPreview ? "Vorschau - Spiel noch nicht gestartet" : "";
+        boardWrapper.setAttribute("aria-label", savedPreview
+            ? "Gespeicherte Mühlestellung als gesperrte Vorschau"
+            : showBoardPreview ? "Mühlebrett-Vorschau, vor Spielstart gesperrt" : "Mühlebrett, aktive Partie");
         boardEl.tabIndex = keyboardEnabled ? 0 : -1;
         if (!keyboardEnabled) {
             boardEl.classList.remove("keyboard-active");
@@ -213,9 +355,8 @@
             button.dataset.point = String(point);
             button.style.gridColumn = String(gridValues.indexOf(pointPositions[point][0]) + 1);
             button.style.gridRow = String(gridValues.indexOf(pointPositions[point][1]) + 1);
-            const occupant = state?.board[point];
-            if (occupant === 1) { button.classList.add("player-one"); stone.className = "muehle-stone"; }
-            if (occupant === 2) { button.classList.add("player-two"); stone.className = "muehle-stone"; }
+            const occupant = displayState.board[point];
+            if (occupant) { button.classList.add(colorForPlayer(occupant, displayRound, displayMatch) === "white" ? "player-one" : "player-two"); stone.className = "muehle-stone"; }
             if (validPoints.has(point)) {
                 if (state.phase === "remove-opponent") button.classList.add("removal-target");
                 else if (state.phase === "select-target") button.classList.add("valid-target");
@@ -223,7 +364,7 @@
             }
             if (state?.selectedSource === point) button.classList.add("selected-source");
             if (keyboardMode && keyboardPoint === point) button.classList.add("keyboard-focus");
-            button.setAttribute("aria-label", `Punkt ${point + 1}${occupant ? `, ${playerName(occupant)}` : ", frei"}`);
+            button.setAttribute("aria-label", `Punkt ${point + 1}${occupant ? `, ${playerName(occupant, displayRound, displayMatch)}` : ", frei"}`);
             button.addEventListener("pointerdown", () => { keyboardMode = false; boardEl.classList.remove("keyboard-active"); });
             button.addEventListener("focus", () => { pointLayer.querySelectorAll(".keyboard-focus").forEach(element => element.classList.remove("keyboard-focus")); if (keyboardMode) { keyboardPoint = point; boardEl.classList.add("keyboard-active"); button.classList.add("keyboard-focus"); } });
             button.addEventListener("keydown", event => handleKeyboardPointKeydown(event, point));
@@ -234,24 +375,101 @@
             if (keyboardEnabled) focusKeyboardPoint();
             else boardEl.focus({ preventScroll: true });
         }
-        document.getElementById("playerOneCount").textContent = String(state?.placed?.[1] ?? 0); document.getElementById("playerTwoCount").textContent = String(state?.placed?.[2] ?? 0); document.getElementById("playerOneCount").parentElement.classList.toggle("winner", state?.winner === 1); document.getElementById("playerTwoCount").parentElement.classList.toggle("winner", state?.winner === 2); statusEl.textContent = statusText(); phaseEl.textContent = phaseLabel(); hintEl.textContent = hintText(); updateAdaptiveBadge(); updateLabels(); updateMatchScore(); updateMobileGameAction();
+        document.getElementById("playerOneCount").textContent = String(displayState.placed?.[1] ?? 0);
+        document.getElementById("playerTwoCount").textContent = String(displayState.placed?.[2] ?? 0);
+        document.getElementById("playerOneCount").parentElement.classList.toggle("winner", state?.winner === 1);
+        document.getElementById("playerTwoCount").parentElement.classList.toggle("winner", state?.winner === 2);
+        updateLabels(displayRound, displayMatch);
+        if (savedPreview) {
+            const endedSavedRound = displayMatch === "match" && (displayState.winner || displayState.draw) && displayState.roundStatus;
+            statusEl.textContent = endedSavedRound ? statusText(displayState, displayRound, displayMatch) : "Gespeichertes Spiel - Vorschau";
+            hintEl.textContent = `${displayState.board.filter(Boolean).length} Steine auf dem Brett · ${statusText(displayState, displayRound, displayMatch)}`;
+        } else if (!gameStarted && !state) {
+            statusEl.textContent = "Startaufstellung - Vorschau";
+            hintEl.textContent = "Das Brett beginnt leer. Beide Seiten setzen abwechselnd neun Steine.";
+        } else {
+            statusEl.textContent = statusText(state, displayRound, displayMatch);
+            hintEl.textContent = hintText(state, displayRound, displayMatch);
+        }        updateAdaptiveBadge();
+        updateMatchScore();
+        matchScoreEl.hidden = displayMatch !== "match";
+        document.querySelector(".game-side-panel .scoreboard")?.classList.toggle("has-match", displayMatch === "match");
+        updateMobileGameAction();
+        updateResumeAction();
     }
     function humanTurn() { return !isComputer() || state.currentPlayer === humanPlayer(); }
     function handlePoint(point) { if (!gameStarted || !state || !humanTurn()) return; let action = null; if (state.phase === "placing") action = { type: "place", point }; else if (state.phase === "select-source" || state.phase === "flying") action = { type: "select", point }; else if (state.phase === "select-target") action = { type: "move", from: state.selectedSource, to: point }; else if (state.phase === "remove-opponent") action = { type: "remove", point }; if (action) perform(action); }
     function perform(action) { const before = state; const next = core.applyAction(state, action); if (!next) { statusEl.textContent = "Dieser Zug ist nicht möglich."; return; } state = next; if (isComputer() && before.currentPlayer === humanPlayer()) core.trackPlayerAction(window.muehlePlayerProfile, before, action, state, { deferSave: state.phase === core.PHASES.REMOVE }); playMoveSound(); render(); if (state.winner || state.draw) finishRound(); else if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
-    function botAction() { if (!gameStarted || !state || state.winner || state.draw || !isComputer() || state.currentPlayer !== botPlayer()) return; const level = botTypeSelect.value === "adaptive" ? null : Number(botLevelSelect.value); const action = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.chooseAction(state, botPlayer(), window.muehlePlayerProfile) : window.MuehleManualBot.chooseAction(state, botPlayer(), level); perform(action || core.getLegalActions(state)[0]); }
-    function scheduleBot() { cancelBot(); const token = gameToken; const delay = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.getThinkTime() : window.MuehleManualBot.getThinkTime(Number(botLevelSelect.value)); botTimer = setTimeout(() => { botTimer = null; if (token !== gameToken) return; botAction(); }, window.getBotMoveDelay(delay, state.moveNumber === 0)); }
-    function startRound() { const startPlayer = matchSelect.value === "match" ? (matchRound % 2 === 1 ? 1 : 2) : 1; savedInSetup = false; returningToSetup = false; cancelBot(); state = core.createInitialState(startPlayer); gameStarted = true; matchRunning = matchSelect.value === "match" || matchRunning; roundResultRecorded = false; updateSettings(); document.body.classList.add("game-active"); if (mobilePrototype) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setupScreen.hidden = false; gameScreen.hidden = false; } render(); stabilizeMuehleGeometry(); startButton.textContent = "Spiel abbrechen"; window.MuehleAdaptiveBot?.beginRound?.({ enabled: isComputer() && botTypeSelect.value === "adaptive", adaptSpeed: speedSelect.value }); if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
-    function finishRound() { cancelBot(); gameStarted = false; state.roundStatus = state.draw ? "draw" : "ended"; if (isComputer() && botTypeSelect.value === "adaptive") window.MuehleAdaptiveBot.recordRoundResult(state.winner === 1 ? "playerWin" : state.winner === 2 ? "botWin" : "draw"); if (matchSelect.value === "match") { if (!roundResultRecorded && state.winner) matchWins[state.winner] += 1; roundResultRecorded = true; matchRound += 1; startButton.textContent = "Nächste Runde"; statusEl.textContent += state.winner ? ` Matchstand ${matchWins[1]}:${matchWins[2]}.` : " Nächste Runde."; } else { matchRunning = false; startButton.textContent = "Neues Spiel"; } updateSettings(); render(); saveCurrentGame(); }
-    function abortGame() { cancelBot(); savedInSetup = false; returningToSetup = false; gameStarted = false; matchRunning = false; roundResultRecorded = false; state = null; document.body.classList.remove("game-active"); if (mobilePrototype) { screens?.showSetup?.(); } else { setupScreen.hidden = false; gameScreen.hidden = false; } startButton.textContent = "Jetzt spielen"; updateSettings(); render(); MuehleStorage.clear(); updateResumeAction(); }
-    function startButtonClick() { if (!gameStarted) { const continueMatch = matchSelect.value === "match" && matchRunning && (state?.winner || state?.draw); if (!continueMatch) { matchWins = { 1: 0, 2: 0 }; matchRound = 1; matchRunning = matchSelect.value === "match"; } startRound(); } else { abortGame(); } }
+    function chooseBotAction() { const level = botTypeSelect.value === "adaptive" ? null : Number(botLevelSelect.value); const action = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.chooseAction(state, botPlayer(), window.muehlePlayerProfile) : window.MuehleManualBot.chooseAction(state, botPlayer(), level); return action || core.getLegalActions(state)[0]; }
+    function botAction(action = null) { if (!gameStarted || !state || state.winner || state.draw || !isComputer() || state.currentPlayer !== botPlayer()) return; perform(action || chooseBotAction()); }
+    function scheduleBot() { cancelBot(); const token = gameToken; const scheduledState = state; const delay = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.getThinkTime() : window.MuehleManualBot.getThinkTime(Number(botLevelSelect.value)); const budget = window.createBotThinkBudget(window.getBotMoveDelay(delay, state.moveNumber === 0)); const action = chooseBotAction(); botTimer = setTimeout(() => { botTimer = null; if (token !== gameToken || state !== scheduledState) return; botAction(action); }, budget.remaining()); }
+    function startRound() { const startPlayer = whitePlayerForRound(); savedInSetup = false; returningToSetup = false; newGameSetupActive = false; pendingSavedState = null; cancelBot(); state = core.createInitialState(startPlayer); gameStarted = true; matchRunning = matchSelect.value === "match" || matchRunning; roundResultRecorded = false; updateSettings(); document.body.classList.add("game-active"); if (mobilePrototype) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setupScreen.hidden = false; gameScreen.hidden = false; } render(); stabilizeMuehleGeometry(); startButton.textContent = "Spiel abbrechen"; window.MuehleAdaptiveBot?.beginRound?.({ enabled: isComputer() && botTypeSelect.value === "adaptive", adaptSpeed: speedSelect.value }); if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
+    function finishRound() { cancelBot(); gameStarted = false; state.roundStatus = state.draw ? "draw" : "ended"; if (isComputer() && botTypeSelect.value === "adaptive") window.MuehleAdaptiveBot.recordRoundResult(state.winner === 1 ? "playerWin" : state.winner === 2 ? "botWin" : "draw"); if (matchSelect.value === "match") { if (!roundResultRecorded && state.winner) matchWins[state.winner] += 1; roundResultRecorded = true; matchRound += 1; startButton.textContent = "Neue Runde"; statusEl.textContent += state.winner ? ` Matchstand ${matchWins[1]}:${matchWins[2]}.` : " Neue Runde."; } else { matchRunning = false; startButton.textContent = "Neues Spiel"; } updateSettings(); render(); saveCurrentGame(); }
+    function abortGame() {
+        cancelBot();
+        savedInSetup = false;
+        returningToSetup = false;
+        newGameSetupActive = false;
+        pendingSavedState = null;
+        gameStarted = false;
+        matchRunning = false;
+        roundResultRecorded = false;
+        state = null;
+        MuehleStorage.clear();
+        document.body.classList.remove("game-active");
+        if (mobilePrototype) screens?.showSetup?.();
+        else { setupScreen.hidden = false; gameScreen.hidden = false; }
+        startButton.textContent = "Jetzt spielen";
+        updateSettings();
+        render();
+    }
+
+    function prepareNewGame() {
+        const previousStartRect = startButton.getBoundingClientRect();
+        pendingSavedState = null;
+        newGameSetupActive = true;
+        state = null;
+        gameStarted = false;
+        matchWins = { 1: 0, 2: 0 };
+        matchRound = 1;
+        matchRunning = false;
+        roundResultRecorded = false;
+        MuehleStorage.clear();
+        updateSettings();
+        render();
+        window.AndisSetupActions.animateStartButtonToCenter(startButton, previousStartRect);
+    }
+
+    function startButtonClick() {
+        if (gameStarted) { abortGame(); return; }
+        const saved = pendingSavedState || MuehleStorage.load();
+        if (!state && isFinishedSavedMatchRound(saved)) {
+            restoreSavedGame(saved);
+            startButtonClick();
+            return;
+        }
+        const continueMatch = matchSelect.value === "match" && matchRunning && (state?.winner || state?.draw);
+        if (!continueMatch && !newGameSetupActive && isResumableSavedState(saved)) {
+            prepareNewGame();
+            return;
+        }
+        if (!continueMatch) {
+            matchWins = { 1: 0, 2: 0 };
+            matchRound = 1;
+            matchRunning = matchSelect.value === "match";
+        }
+        startRound();
+    }
 
     function showSetupAfterSavedGame() {
         cancelBot();
         window.MuehleAdaptiveBot?.cancelRound?.();
         document.body.classList.remove("game-active");
         gameStarted = false;
-        matchRunning = false;
+        const finishedMatchRound = Boolean(matchRunning && state?.roundStatus && matchSelect.value === "match");
+        if (!finishedMatchRound) matchRunning = false;
+        newGameSetupActive = false;
+        pendingSavedState = isResumableSavedState(MuehleStorage.load()) ? MuehleStorage.load() : null;
         if (mobilePrototype) screens?.showSetup?.();
         else { setupScreen.hidden = false; gameScreen.hidden = false; }
         startButton.textContent = "Jetzt spielen";
@@ -292,6 +510,8 @@
         if (!isValidSavedState(saved)) return false;
         cancelBot();
         window.MuehleAdaptiveBot?.cancelRound?.();
+        pendingSavedState = null;
+        newGameSetupActive = false;
         savedInSetup = false;
         returningToSetup = false;
         leavingToMenu = false;
@@ -312,7 +532,7 @@
         document.body.classList.add("game-active");
         if (mobilePrototype) screens?.showGame?.();
         else { setupScreen.hidden = false; gameScreen.hidden = false; }
-        startButton.textContent = gameStarted ? "Spiel abbrechen" : (matchRunning ? "Nächste Runde" : "Neues Spiel");
+        startButton.textContent = gameStarted ? "Spiel abbrechen" : (matchRunning ? "Neue Runde" : "Neues Spiel");
         render();
         stabilizeMuehleGeometry();
         updateResumeAction();
@@ -321,8 +541,36 @@
     }
 
     boardEl.addEventListener("keydown", event => { if (event.target !== boardEl || !gameStarted || !state || !humanTurn()) return; if (!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," ","Spacebar"].includes(event.key)) return; event.preventDefault(); keyboardMode = true; boardEl.classList.add("keyboard-active"); if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") { handlePoint(keyboardPoint); return; } keyboardPoint = keyboardNeighbor(keyboardPoint, event.key); render(); });
-    boardEl.addEventListener("pointerdown", () => { keyboardMode = false; boardEl.classList.remove("keyboard-active"); }); startButton.addEventListener("click", startButtonClick); mobileGameAction.addEventListener("click", () => { window.AndisSound?.playUiClick?.(0.22); if (gameStarted) abortGame(); else startButtonClick(); }); modeButton.addEventListener("click", () => { modeSelect.value = isComputer() ? "human" : "computer"; updateSettings(); }); matchButton.addEventListener("click", () => { matchSelect.value = matchSelect.value === "single" ? "match" : "single"; updateSettings(); }); botLevelButton.addEventListener("click", () => { const current = botTypeSelect.value === "adaptive" ? 5 : Number(botLevelSelect.value); const next = current >= 5 ? 1 : current + 1; if (next === 5) botTypeSelect.value = "adaptive"; else { botTypeSelect.value = "manual"; botLevelSelect.value = String(next); } updateSettings(); }); adaptiveButton.addEventListener("click", () => { if (botTypeSelect.value !== "adaptive") return; const values = ["slow", "normal", "fast"]; speedSelect.value = values[(values.indexOf(speedSelect.value) + 1) % values.length]; window.MuehleAdaptiveBot?.setAdaptSpeed?.(speedSelect.value); updateSettings(); }); [modeButton, matchButton, botLevelButton, adaptiveButton, startButton].filter(Boolean).forEach((element) => element.addEventListener("click", () => window.AndisSound?.playUiClick?.(0.22))); updateSettings(); updateLabels(); render();
-    const screens = window.AndisMobileLayout?.createScreenController?.({ setupScreen, gameScreen, body: document.body }); let mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false; screens?.applyMode?.(mobilePrototype, false); const fullscreen = screens?.bindFullscreen?.({ button: document.getElementById("fullscreenToggle"), isMobile: () => mobilePrototype }); screens?.watchResponsiveMode?.((isMobile) => { mobilePrototype = isMobile; stabilizeMuehleGeometry(); }); window.AndisBoardLayout?.bindBoardLayout?.({ element: boardEl, update: stabilizeMuehleGeometry }); stabilizeMuehleGeometry();
+    boardEl.addEventListener("pointerdown", () => { keyboardMode = false; boardEl.classList.remove("keyboard-active"); }); startButton.addEventListener("click", startButtonClick); mobileGameAction.addEventListener("click", () => { window.AndisSound?.playUiClick?.(0.22); if (gameStarted) abortGame(); else startButtonClick(); }); modeButton.addEventListener("click", () => { modeSelect.value = isComputer() ? "human" : "computer"; updateSettings(); render(); }); matchButton.addEventListener("click", () => { matchSelect.value = matchSelect.value === "single" ? "match" : "single"; updateSettings(); render(); }); botLevelButton.addEventListener("click", () => { const current = botTypeSelect.value === "adaptive" ? 5 : Number(botLevelSelect.value); const next = current >= 5 ? 1 : current + 1; if (next === 5) botTypeSelect.value = "adaptive"; else { botTypeSelect.value = "manual"; botLevelSelect.value = String(next); } updateSettings(); }); adaptiveButton.addEventListener("click", () => { if (botTypeSelect.value !== "adaptive") return; const values = ["slow", "normal", "fast"]; speedSelect.value = values[(values.indexOf(speedSelect.value) + 1) % values.length]; window.MuehleAdaptiveBot?.setAdaptSpeed?.(speedSelect.value); updateSettings(); }); [modeButton, matchButton, botLevelButton, adaptiveButton, startButton].filter(Boolean).forEach((element) => element.addEventListener("click", () => window.AndisSound?.playUiClick?.(0.22))); updateSettings(); updateLabels();
+    const screens = window.AndisMobileLayout?.createScreenController?.({ setupScreen, gameScreen, body: document.body });
+    mobilePrototype = window.AndisMobileLayout?.detectMobileSession?.() ?? false;
+    screens?.applyMode?.(mobilePrototype, false);
+    const fullscreen = screens?.bindFullscreen?.({ button: document.getElementById("fullscreenToggle"), isMobile: () => mobilePrototype });
+
+    const boardStageController = window.AndisMobileLayout?.createBoardStageController?.({ board: boardWrapper, stage: mobileBoardStage, body: document.body });
+    function applyMobileBoardLayout() {
+        boardStageController?.apply(mobilePrototype);
+        if (!mobilePrototype) {
+            setupScreen.hidden = false;
+            gameScreen.hidden = false;
+        }
+    }
+
+    applyMobileBoardLayout();
+    if (mobilePrototype) screens?.showSetup?.();
+    screens?.watchResponsiveMode?.((isMobile) => {
+        mobilePrototype = isMobile;
+        applyMobileBoardLayout();
+        if (mobilePrototype) {
+            if (gameStarted) screens?.showGame?.();
+            else screens?.showSetup?.();
+        }
+        updateSettings();
+        render();
+        stabilizeMuehleGeometry();
+    });
+    window.AndisBoardLayout?.bindBoardLayout?.({ element: boardEl, update: stabilizeMuehleGeometry });
+    stabilizeMuehleGeometry();
     const navigationState = {
         isGameActive: () => document.body.classList.contains("game-active") || gameStarted,
         isMatchRunning: () => gameStarted
@@ -350,63 +598,41 @@
     });
     window.muehlePlayerProfile = core.createPlayerProfile();
 
-    function closeResumeConfirm() {
-        resumeConfirmBackdrop.hidden = true;
-        pendingSavedState = null;
-        resumePreviouslyFocused?.focus?.({ preventScroll: true });
-        resumePreviouslyFocused = null;
-    }
-
-    function requestResume(saved) {
-        pendingSavedState = saved;
-        resumePreviouslyFocused = document.activeElement;
-        const phase = ({ placing: "Aufbauphase", "select-source": "Stein auswählen", "select-target": "Zielpunkt auswählen", flying: "Flugphase", "remove-opponent": "Stein entfernen", "round-ended": "Runde beendet", draw: "Remis" })[saved.state.phase] || "Spielphase";
-        resumeProgress.textContent = `${saved.settings.mode === "computer" ? "Gegen den Bot" : "2 Spieler"} · ${phase}`;
-        resumeConfirmBackdrop.hidden = false;
-        resumeAccept.focus();
-    }
-
-    resumeDecline?.addEventListener("click", () => {
-        window.AndisSound?.playUiClick?.(0.22);
-        closeResumeConfirm();
-        MuehleStorage.clear();
-        updateResumeAction();
-        modeButton.focus({ preventScroll: true });
-    });
-    resumeAccept?.addEventListener("click", () => {
-        window.AndisSound?.playUiClick?.(0.22);
-        const saved = pendingSavedState;
-        closeResumeConfirm();
-        restoreSavedGame(saved);
-    });
-    resumeConfirmBackdrop?.addEventListener("click", event => {
-        if (event.target === resumeConfirmBackdrop) closeResumeConfirm();
-    });
-    document.addEventListener("keydown", event => {
-        if (!resumeConfirmBackdrop || resumeConfirmBackdrop.hidden) return;
-        if (event.key === "Escape") { event.preventDefault(); closeResumeConfirm(); return; }
-        if (event.key !== "Tab") return;
-        const focusable = [resumeDecline, resumeAccept].filter(Boolean);
-        const currentIndex = focusable.indexOf(document.activeElement);
-        const nextIndex = event.shiftKey
-            ? (currentIndex <= 0 ? focusable.length - 1 : currentIndex - 1)
-            : (currentIndex === focusable.length - 1 ? 0 : currentIndex + 1);
-        event.preventDefault();
-        focusable[nextIndex]?.focus();
-    });
     resumeSavedButton?.addEventListener("click", () => {
         window.AndisSound?.playUiClick?.(0.22);
-        const saved = MuehleStorage.load();
+        const saved = pendingSavedState || MuehleStorage.load();
         if (isValidSavedState(saved)) restoreSavedGame(saved);
     });
     function saveOnPageExit() { if (hasSavableGame()) saveCurrentGame(); }
     window.addEventListener("beforeunload", saveOnPageExit);
-    updateResumeAction();
     const savedMuehle = MuehleStorage.load();
     const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
-    if (isValidSavedState(savedMuehle)) {
+    if (isResumableSavedState(savedMuehle)) {
         if (returnedFromGuide) restoreSavedGame(savedMuehle);
-        else requestResume(savedMuehle);
+        else {
+            pendingSavedState = savedMuehle;
+            applySavedSettings(savedMuehle);
+            updateSettings();
+            updateLabels();
+            render();
+        }
+    } else {
+        pendingSavedState = null;
+        updateSettings();
+        updateLabels();
+        render();
     }
+
+    function checkForSavedGame() {
+        if (gameStarted || newGameSetupActive) return;
+        const saved = MuehleStorage.load();
+        pendingSavedState = isResumableSavedState(saved) ? saved : null;
+        if (pendingSavedState) applySavedSettings(pendingSavedState);
+        updateSettings();
+        render();
+    }
+
+    window.addEventListener("pageshow", checkForSavedGame);
+    window.addEventListener("storage", checkForSavedGame);
     window.MuehleGame = { getState: () => core.cloneState(state), startRound, reset: abortGame, cancelTimers: cancelBot };
 })();

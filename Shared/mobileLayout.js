@@ -86,7 +86,7 @@
                 for (const item of buttons) {
                     const control = item.button;
                     if (item.mobileOnly) control.hidden = !isMobile();
-                    control.textContent = active ? "⛶ Vollbild aus" : "⛶ Vollbild";
+                    control.textContent = active ? "Vollbild aus" : "Vollbild";
                     control.setAttribute("aria-label", active ? "Vollbild verlassen" : "Vollbild aktivieren");
                     control.setAttribute("aria-pressed", String(active));
                 }
@@ -131,5 +131,23 @@
         return { showSetup, showGame, applyMode, watchResponsiveMode, bindFullscreen };
     }
 
-    window.AndisMobileLayout = { detectMobileSession, createScreenController };
+    function createBoardStageController({ board, boards, stage, body = document.body }) {
+        const elements = (boards || (board ? [board] : [])).filter(Boolean);
+        const homes = new Map(elements.map(element => [element, element.parentElement]));
+
+        function apply(isMobile) {
+            if (!elements.length || !stage) return;
+            const enabled = Boolean(isMobile);
+            body.classList.toggle("mobile-board-split", enabled);
+            for (const element of elements) {
+                const target = enabled ? stage : homes.get(element);
+                if (target && element.parentElement !== target) target.append(element);
+            }
+        }
+
+        return { apply };
+    }
+
+    window.AndisMobileLayout = { detectMobileSession, createScreenController, createBoardStageController };
 })();
+

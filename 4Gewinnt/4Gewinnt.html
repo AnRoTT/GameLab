@@ -4,115 +4,105 @@
     <meta charset="UTF-8" />
     <title>4 Gewinnt</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261223-foundry-adaptive" />
     <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry-4g-neutral" />
     <link rel="stylesheet" href="../Shared/savedGameNotice.css" />
 </head>
-<body class="game-page game-connect-four" data-mobile-orientation="both" data-adaptive-bot="ConnectFourAdaptiveBot" data-game-storage="ConnectFourStorage">
-<div id="backIcon">⟵ Menü</div>
-<a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu 4 Gewinnt">Anleitung</a>
-<button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
-<span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">🔊</span>
-<div class="app">
-<header class="top-bar">
-    <h1 class="title-center game-title">4 Gewinnt</h1>
-</header>
+<body class="game-page game-connect-four foundry-design" data-mobile-orientation="both" data-adaptive-bot="ConnectFourAdaptiveBot" data-game-storage="ConnectFourStorage" data-profile-core="ConnectFourAICore" data-profile-ui="updateAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-4gewinnt-adaptive andis-game-foundry-4gewinnt-player-profile">
+    <button id="backIcon" class="secondary-button" type="button" style="display:none">Men&uuml;</button>
+    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu 4 Gewinnt">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">&#128266;</span>
 
-    <main>
-    <section id="setupScreen" class="setup-screen">
-    <h1 class="setup-screen-title game-title">4 Gewinnt</h1>
-    <div class="settings controls-vertical">
-        <div class="cycle-group">
-            <span class="label">Spieler:</span>
-            <button id="modeButton" class="cycle-button" data-index="1">1 Spieler</button>
-        </div>
-
-        <div class="cycle-group">
-            <span class="label">Match:</span>
-            <button id="matchButton" class="cycle-button" data-index="0">Einzelrunde</button>
-        </div>
-
-        <div class="opponent-pair">
-            <div class="cycle-group">
-                <span class="label">Gegner:</span>
-                <button id="botLevelButton" class="cycle-button" data-index="0">Anfänger</button>
-            </div>
-            <div class="cycle-group">
-                <span class="label">Anpassung:</span>
-                <button id="adaptSpeedButton" class="cycle-button" data-index="0" disabled>—</button>
-            </div>
-        </div>
-
-    </div>
-        <div class="game-actions">
-            <button id="resetGameButton" class="primary-button" data-index="0">Neues Spiel</button>
-            <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-            <button id="roundActionButton" class="primary-button" type="button" disabled hidden>Neue Runde</button>
-            <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-                <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
-            </div>
-    </div>
-    </section>
-        <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
-        <section id="extraSettings" class="extra-settings" hidden>
-            <h2>Einstellungen</h2>
-            <button id="settingsSound" class="settings-action" type="button">🔊 Sound an</button>
-            <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
-    </section>
-    <section id="gameScreen" class="game-screen" hidden>
-        <div class="game-screen-header">
-            <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zurück zu den Spieleinstellungen">← Zurück</button>
-            <h1 class="game-title">4 Gewinnt</h1>
-            <div class="game-screen-controls">
-                <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">⛶ Vollbild</button>
-            </div>
-        </div>
-        <div class="game-side-panel">
-        <section class="status-panel">
-            <div id="statusText" class="status-text">
-                <div id="statusLine1">Bereit für Connect 4</div>
-                <div id="matchLine" class="match-line">Einzelrunde</div>
-            </div>
-            <div class="scoreboard">
-                <div class="score">
-                    <span class="score-label">Rot</span>
+    <main class="app">
+        <div class="desktop-stage">
+            <section id="setupScreen" class="setup-screen" aria-labelledby="setupTitle">
+                <h1 id="setupTitle" class="setup-screen-title game-title">4 Gewinnt</h1>
+                <div class="settings foundry-settings-card">
+                    <div class="cycle-group setting-row">
+                        <span class="label">Spieler</span>
+                        <button id="modeButton" class="cycle-button" type="button" data-index="1">1 Spieler</button>
+                    </div>
+                    <div class="cycle-group setting-row">
+                        <span class="label">Match</span>
+                        <button id="matchButton" class="cycle-button" type="button" data-index="0">Einzelrunde</button>
+                    </div>
+                    <div class="opponent-pair setting-row">
+                        <div class="cycle-group">
+                            <span class="label">Gegner</span>
+                            <button id="botLevelButton" class="cycle-button" type="button" data-index="0">Anf&auml;nger</button>
+                        </div>
+                        <div class="cycle-group">
+                            <span class="label">Anpassung</span>
+                            <button id="adaptSpeedButton" class="cycle-button" type="button" data-index="0" disabled>-</button>
+                        </div>
+                    </div>
                 </div>
-                <span id="matchScore" class="match-score" hidden><span id="scoreRed">0</span>:<span id="scoreYellow">0</span></span>
-                <div class="score">
-                    <span class="score-label">Gelb</span>
+                <div class="game-actions">
+                    <button id="resetGameButton" class="primary-button" type="button" data-index="0">Jetzt spielen</button>
+                    <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
+                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
+                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+                    </div>
                 </div>
-            </div>
-            <div id="winner-banner" class="winner-info hidden">
-                <span class="winner-icon"></span>
-                <span id="winner-text">Rot hat gewonnen!</span>
-                <button id="next-round-btn" hidden>Nächste Runde</button>
-            </div>
-            <div id="adaptive-strength" class="adaptive-strength hidden">
-                <span class="adaptive-strength-label">Adaptive Stärke</span>
-                <span id="adaptive-strength-track" class="adaptive-strength-track" style="--skill:35%" aria-label="Adaptive Stärke 35 von 100">
-                    <span id="adaptive-strength-fill" class="adaptive-strength-fill"></span>
-                </span>
-                <span id="adaptive-strength-value" class="adaptive-strength-value">35%</span>
-            </div>
-        </section>
-        <div class="mobile-game-actions" aria-label="Spielaktionen">
-            <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
+            </section>
+
+            <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
+            <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen">
+                <h2>Einstellungen</h2>
+                <button id="settingsSound" class="settings-action" type="button">&#128266; Sound an</button>
+                <button id="settingsClose" class="settings-action settings-close" type="button">Schlie&szlig;en</button>
+            </section>
+
+            <section id="gameScreen" class="game-screen" hidden aria-live="polite">
+                <header class="game-screen-header">
+                    <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zur&uuml;ck zu den Spieleinstellungen">Zur&uuml;ck</button>
+                    <h1 class="game-title">4 Gewinnt</h1>
+                    <div class="game-screen-controls">
+                        <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">Vollbild</button>
+                    </div>
+                </header>
+                <div class="game-side-panel">
+                    <section id="gameInfo" class="status-panel foundry-info-card foundry-game-badge">
+                        <div id="statusText" class="status">
+                            <div id="statusLine1">Spiel starten</div>
+                        </div>
+                        <div id="matchLine" class="match-line">Einzelrunde</div>
+                        <div class="scoreboard" role="group" aria-label="Spielstand">
+                            <div class="score score-player score-red foundry-player-score">
+                                <i class="score-marker" aria-hidden="true"></i>
+                                <span class="score-label">Rot</span>
+                            </div>
+                            <span id="matchScore" class="match-score" aria-label="Matchstand" hidden><span id="scoreRed">0</span>:<span id="scoreYellow">0</span></span>
+                            <div class="score score-player score-yellow foundry-player-score">
+                                <i class="score-marker" aria-hidden="true"></i>
+                                <span class="score-label">Gelb</span>
+                            </div>
+                        </div>
+                        <div id="adaptive-strength" class="adaptive-panel adaptive-strength" aria-hidden="true">
+                            <div class="adaptive-strength-row">
+                                <span class="adaptive-strength-label">Adaptive Spielst&auml;rke</span>
+                                <div id="adaptive-strength-track" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielst&auml;rke" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35">
+                                    <span id="adaptive-strength-fill" class="adaptive-strength-fill"></span>
+                                </div>
+                                <strong id="adaptive-strength-value" class="adaptive-strength-value">35%</strong>
+                            </div>
+                        </div>
+                    </section>
+                    <div class="mobile-game-actions" aria-label="Spielaktionen">
+                        <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
+                    </div>
+                </div>
+                <section id="boardWrapper" class="board-wrapper foundry-preview-shell is-locked" data-preview-label="Vorschau: Spiel noch nicht gestartet">
+                    <div id="board" class="board disabled" role="grid" tabindex="-1" aria-label="4-Gewinnt-Spielbrett" aria-disabled="true"></div>
+                </section>
+            </section>
+            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="4-Gewinnt-Spielbrett"></div>
         </div>
-        </div>
-        <section class="board-wrapper">
-            <div id="board" class="board">
-                <!-- 7 x 6 Grid -->
-                <!-- rows: 0..5, cols: 0..6 -->
-            </div>
-        </section>
-    </section>
     </main>
 
-    <div id="resumeConfirmBackdrop" class="connect-four-confirm-backdrop" data-dialog-prefix="connect-four" hidden></div>
-
-    <footer class="footer">Andis Game Foundry | 4 Gewinnt | by Andreas Rollinger | 2026.10.31</footer>
-
-</div>
+    <footer class="footer">Andis Game Foundry | 4 Gewinnt | by Andreas Rollinger | 2026.12.23</footer>
 
     <script src="../Shared/soundManager.js?v=20261120-1"></script>
     <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
@@ -120,27 +110,24 @@
     <script src="aiCore.js?v=20261103-1"></script>
     <script src="manuellBot.js?v=20260904-1"></script>
     <script src="adaptiveBot.js?v=20261103-1"></script>
-<script src="../Shared/botTiming.js"></script>
-<script src="../Shared/mobileLayout.js"></script>
-<script src="../Shared/navigationGuard.js"></script>
-<script src="../Shared/savedGameNotice.js"></script><script src="../Shared/resumeGameDialog.js"></script>
-<script src="../Shared/boardLayout.js"></script>
-<script src="storage.js"></script>
-<script src="game.js?v=20261120-1"></script>
-<script src="../Shared/matchConfirm.js"></script>
-<script src="../Shared/settingsMenu.js"></script>
-<script src="../Shared/buttonOverflow.js"></script>
-<script>
-document.getElementById("backIcon").style.display =
-    new URLSearchParams(location.search).get('menu') === '1' ? 'block' : 'none';
-
-document.getElementById("helpIcon").addEventListener("click", (event) => {
-    event.preventDefault();
-    window.AndisSound?.playUiClick?.(0.22);
-    setTimeout(() => {
-        window.location.href = document.getElementById("helpIcon").href;
-    }, 100);
-});
-</script>
+    <script src="../Shared/botTiming.js"></script>
+    <script src="../Shared/mobileLayout.js"></script>
+    <script src="../Shared/navigationGuard.js"></script>
+    <script src="../Shared/savedGameNotice.js"></script>
+    <script src="../Shared/boardLayout.js"></script>
+    <script src="../Shared/storageCore.js"></script><script src="storage.js"></script>
+<script src="../Shared/adaptiveStrength.js?v=20261223-foundry-adaptive"></script><script src="game.js?v=20261223-foundry-adaptive"></script>
+    <script src="../Shared/matchConfirm.js"></script>
+    <script src="../Shared/settingsMenu.js"></script>
+    <script src="../Shared/buttonOverflow.js"></script>
+    <script>
+        document.getElementById("backIcon").style.display =
+            new URLSearchParams(location.search).get("menu") === "1" ? "block" : "none";
+        document.getElementById("helpIcon").addEventListener("click", (event) => {
+            event.preventDefault();
+            window.AndisSound?.playUiClick?.(0.22);
+            setTimeout(() => { window.location.href = document.getElementById("helpIcon").href; }, 100);
+        });
+    </script>
 </body>
 </html>

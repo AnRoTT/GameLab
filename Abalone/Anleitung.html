@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Abalone – Anleitung</title>
+    <link rel="stylesheet" href="../theme.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="../Shared/foundry-design.css">
+</head>
+<body>
+    <main class="guide-container">
+        <header class="guide-header">
+            <h1>Abalone</h1>
+            <p>Ziel, Züge und Bedienung – die wichtigsten Regeln auf einen Blick.</p>
+        </header>
+
+        <section class="guide-card" aria-labelledby="goal-title">
+            <h2 id="goal-title">Ziel und Partieende</h2>
+            <p>Dränge sechs gegnerische Kugeln über den Rand des Spielbretts. Wer sechs Kugeln hinausdrängt, gewinnt die Partie.</p>
+        </section>
+
+        <section class="guide-card" aria-labelledby="blockade-title">
+            <h2 id="blockade-title">Wenn keine legalen Züge mehr möglich sind</h2>
+            <p>Kann eine Seite am Zug keinen legalen Zug mehr ausführen, verliert sie die Partie und der Gegner gewinnt. Das kann auch passieren, bevor sechs Kugeln hinausgedrängt wurden. Die Regel gilt für beide Farben und alle Spielmodi; im abwechselnden Match zählt der Sieg als normaler Rundensiegpunkt.</p>
+            <p>Siehe auch die <a href="https://playstrategy.org/variant/abalone">Abalone-Regelbeschreibung bei PlayStrategy</a>.</p>
+        </section>
+
+        <section class="guide-card" aria-labelledby="setup-title">
+            <h2 id="setup-title">Spielaufbau</h2>
+            <ul>
+                <li>Das sechseckige Brett hat 61 Felder.</li>
+                <li>Jede Seite beginnt mit 14 Kugeln in der Standardaufstellung.</li>
+                <li>Schwarz macht den ersten Zug.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="move-title">
+            <h2 id="move-title">Ziehen</h2>
+            <ul>
+                <li>Bewege pro Zug eine, zwei oder drei eigene Kugeln um genau ein Feld in eine der sechs Richtungen.</li>
+                <li>Mehrere Kugeln müssen direkt nebeneinander und in einer geraden Linie stehen.</li>
+                <li>Eine Gruppe darf längs ihrer Linie oder seitwärts ziehen. Bei einem Seitwärtszug müssen alle Zielfelder frei sein.</li>
+                <li>Du darfst eigene Kugeln nicht über andere Kugeln hinwegbewegen.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="sumito-title">
+            <h2 id="sumito-title">Gegnerische Kugeln schieben</h2>
+            <ul>
+                <li>Schieben ist nur längs einer Linie möglich und erfordert mehr eigene als gegnerische Kugeln.</li>
+                <li>Erlaubt sind 2 gegen 1 sowie 3 gegen 1 oder 3 gegen 2. Eine einzelne Kugel kann nicht schieben.</li>
+                <li>Hinter der gegnerischen Reihe muss ein freies Feld liegen – oder die Reihe wird über den Brettrand gedrängt.</li>
+                <li>Gleich große oder größere gegnerische Gruppen lassen sich nicht schieben. Eine Kugel, die das Brett verlässt, zählt für das Spielziel.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="draw-title">
+            <h2 id="draw-title">Remis durch vereinbarte Zugwiederholung</h2>
+            <p>Ein Remis entsteht nur durch die vereinbarte Wiederholung derselben Vier-Zug-Folge: A zieht, B antwortet, A nimmt den eigenen Zug zurück und B ebenfalls. Bei der zweiten Wiederholung bietet A nach der dritten Bewegung Remis an. Führt B die passende Rücknahme aus, nimmt B an; jeder andere Zug lehnt das Angebot ab. Eine dreifache Wiederholung derselben Stellung oder eine feste Zugzahl beendet die Partie nicht automatisch.</p>
+            <p>Diese Regel beruht auf einer Klarstellung der Abalone-Autoren und des achtfachen Weltmeisters Vincent Frochot; sie steht nicht im gedruckten Grundregelheft. <a href="https://theses.fr/2021NANU2005/document">Hintergrund zur Regelklärung</a>.</p>
+        </section>
+
+        <section class="guide-card" aria-labelledby="matches-title">
+            <h2 id="matches-title">Spielmodi und Farben</h2>
+            <ul>
+                <li>Im Modus „Einzelrunde“ wird eine Runde gespielt. Bei „Abwechselnd“ kannst du mehrere Runden mit Matchstand spielen. Zwei Spieler spielen abwechselnd am selben Gerät. Online-Multiplayer wird derzeit nicht unterstützt.</li>
+                <li>Im abwechselnden Match wechseln die Farben nach jeder Runde. Schwarz beginnt weiterhin; deshalb wechselt auch, wer den ersten Zug macht.</li>
+                <li>Jeder Rundensieg bringt einen Matchpunkt. Ein vereinbartes Remis bringt keinen Punkt.</li>
+                <li>Gegen einen Bot spielst du in der ersten Runde Schwarz. Wenn der Bot in einer späteren Runde Schwarz hat, beginnt er.</li>
+                <li>Nach einer beendeten Runde kannst du im abwechselnden Match die nächste Runde starten. Vor einer neuen Runde lassen sich die Einstellungen ändern.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="bot-title">
+            <h2 id="bot-title">Bots und Anpassung</h2>
+            <p>Du kannst gegen vier feste Stufen spielen: Anfänger, Hobbyspieler, Vereinsspieler und Meister. Diese Stufen ändern sich nicht durch deine Ergebnisse.</p>
+            <p>Der adaptive Bot passt seine Spielstärke nach den Rundenergebnissen an und berücksichtigt mit der Zeit auch beobachtete Spielzüge. Dafür sammelt er zunächst Spielerzüge; ab 12 abgeschlossenen Zügen fließt das Profil ein, bis 48 Züge nimmt sein Einfluss schrittweise zu.</p>
+            <p>Mit „Anpassung“ wählst du langsam, normal oder schnell. Das bestimmt, wie stark sich die Spielstärke nach Ergebnissen verändert – nicht, wie lange der Bot pro Zug rechnet. Während er sucht, zeigt das Spiel, welche Botstufe gerade denkt.</p>
+        </section>
+
+        <section class="guide-card" aria-labelledby="tips-title">
+            <h2 id="tips-title">Ein paar strategische Hinweise</h2>
+            <ul>
+                <li>Halte deine Kugeln möglichst in verbundenen Gruppen. Gruppen können stärker schieben und sich gegenseitig unterstützen.</li>
+                <li>Behalte die Randfelder im Blick: Dort können Kugeln leichter hinausgedrängt werden.</li>
+                <li>Suche nach gegnerischen Gruppen, die du mit zahlenmäßiger Überlegenheit schieben kannst. Achte zugleich darauf, ob der Gegner deine eigene Reihe schieben kann.</li>
+                <li>Beweglichkeit hilft: Lass dir mehrere sichere Zugrichtungen offen, statt eine Gruppe in eine Ecke zu drängen.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="controls-title">
+            <h2 id="controls-title">Maus, Touch und Tastatur</h2>
+            <ul>
+                <li>Maus oder Touch: Wähle eine eigene Kugel. Für einen Gruppenzug kannst du bis zu drei zusammenhängende Kugeln in einer Linie auswählen. Danach markiert das Brett die legalen Zielfelder; wähle eines davon aus.</li>
+                <li>Tastatur: Mit den Pfeiltasten springst du zwischen bedienbaren Feldern. Enter oder Leertaste wählt Kugeln aus oder führt ein markiertes Zielfeld aus. Escape hebt die Auswahl auf.</li>
+                <li>Das Brett zeigt den aktuellen Spieler, die Farben und die verbleibenden Kugeln. Im Match steht der Zwischenstand zwischen den Spieleranzeigen.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="save-title">
+            <h2 id="save-title">Spielstände, Einstellungen und Sound</h2>
+            <ul>
+                <li>Eine laufende Partie wird lokal gespeichert, wenn du zum Menü zurückkehrst. Beim nächsten Öffnen kannst du sie fortsetzen oder den gespeicherten Stand verwerfen.</li>
+                <li>Das Zahnrad öffnet die zusätzlichen Einstellungen. Dort kannst du den Sound umschalten oder nach Bestätigung Spielstände beziehungsweise adaptive Spielerwerte löschen.</li>
+                <li>Das Lautsprechersymbol zeigt, ob der Sound eingeschaltet ist.</li>
+                <li>Während einer Runde sind die Spieleinstellungen gesperrt. Nach einer beendeten Einzelrunde kannst du die Einstellungen für ein neues Spiel ändern.</li>
+            </ul>
+        </section>
+
+        <section class="guide-card" aria-labelledby="mobile-title">
+            <h2 id="mobile-title">Auf dem Smartphone</h2>
+            <p>Einrichtung und Partie werden in getrennten Ansichten gezeigt. Abalone passt das Brett an Hoch- und Querformat an. Im Spiel kannst du über den Vollbildschalter die Bildschirmfläche vergrößern; der Zurück-Button führt zu den Einstellungen.</p>
+        </section>
+
+        <a class="guide-back" href="Abalone.html?menu=1">Zurück zu Abalone</a>
+        <footer class="footer">Andis Game Foundry | Abalone | by Andreas Rollinger | 2026.12.23</footer>
+    </main>
+</body>
+</html>

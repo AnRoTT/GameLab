@@ -29,6 +29,20 @@ node ../Tests/Shared/adaptive-state-regression.cjs
 node ../Tests/Shared/lab-profile-isolation-regression.cjs
 node ../Tests/Shared/player-profile-regression.cjs
 node ../Tests/Shared/fullscreen-regression.cjs
+node ../Tests/Shared/shared-safety-regression.cjs
+node ../Tests/Shared/storage-core-regression.cjs
+node ../Tests/Shared/storage-edge-regression.cjs
+node ../Tests/Shared/player-reset-regression.cjs
+node ../Tests/Shared/muehle-profile-reset-regression.cjs
+node ../Tests/Shared/muehle-removal-resume-regression.cjs
+node ../Tests/Shared/quarto-resume-regression.cjs
+node ../Tests/Shared/sudoku-resume-regression.cjs
+node ../Tests/Abalone/storage-regression.cjs
+node ../Tests/Abalone/timer-regression.cjs
+node ../Tests/Abalone/profile-reset-regression.cjs
+node ../Tests/Othello/accessibility-state-regression.cjs
+node ../Tests/Othello/pass-resume-regression.cjs
+node ../Tests/Shared/tictactoe-match-resume-regression.cjs
 ```
 
 - **Regeln:** `game-rules-regression.cjs` prüft ausgewählte kritische
@@ -48,14 +62,17 @@ node ../Tests/Shared/fullscreen-regression.cjs
   beim Verlassen für alle sieben Spiele, insbesondere bei ausstehender
   Wiederherstellung. Der Test simuliert den Zustand und ersetzt kein Neuladen
   mit offenem Dialog im Browser.
-- **Wiederherstellungsdialog:** `resume-game-dialog-regression.cjs` prüft den
-  gemeinsamen Dialogaufbau und seine Einbindung in allen sieben Spielen. Die
-  Bedienung und den Fokus zusätzlich im Browser prüfen.
+- **Fortsetzen-Einbindung:** `resume-game-dialog-regression.cjs` prüft statisch die vorhandene Fortsetzen-Aktion und Speicheranbindung in acht Spielen. Er prüft keine Zustandswechsel und ersetzt keine Browserprüfung.
+- **Abalone-Speicher:** `Abalone/storage-regression.cjs` prüft Lesen, Schreiben, Fehler, beschädigte Daten, die Spielvalidierung anhand eines Beispiels und die Entfernung alter Sicherungsreste. Vorschau und Fortsetzen im Browser bleiben separat zu prüfen.
+- **Abalone-Bot-Timer:** `timer-regression.cjs` simuliert veraltete Callbacks in drei Phasen nach Abbruch sowie einen regulären Botzug; die vollständige Browserinteraktion bleibt separat zu prüfen.
+- **Abalone-Profilreset:** `profile-reset-regression.cjs` prüft Profil und adaptive Werte einschließlich Neuladen und den Erhalt eines unabhängigen Spielstands.
 - **Adaptive Bots:** `adaptive-state-regression.cjs` prüft Remisserien über
   Neuladen sowie Zurücksetzen und gespeicherte Anpassungen bei allen sechs
   adaptiven Bots. Zusätzlich vergleicht er bei Quarto die Profilbewertung einer
-  fortgesetzten mit einer ununterbrochenen Runde. Die Prüfung simuliert den
-  Speicher und ersetzt keine vollständige Partie im Browser.
+  fortgesetzten mit einer ununterbrochenen Runde. Für Mühle und Quarto prüft er
+  außerdem, dass Langsam/Normal/Schnell bei gleicher Skillstärke die Denkzeit
+  nicht verändert, aber weiterhin die Skilländerung skaliert. Die Prüfung
+  simuliert den Speicher und ersetzt keine vollständige Partie im Browser.
 - **Botlabor:** `lab-profile-isolation-regression.cjs` führt jeweils eine
   adaptive Paarung und einen Fehlerfall für Mühle, Quarto, Tic-Tac-Toe und
   Vier gewinnt aus. Es prüft persönliche Profile und gespeicherte Botstärken
@@ -97,3 +114,21 @@ Speichern und tatsächlicher Wiederherstellung. Vorhandene ältere Spielstände
 sind nur insoweit abgedeckt, wie entsprechende Beispiele im Test enthalten
 sind. Für Änderungen mit UI-Auswirkung die betroffenen Abläufe zusätzlich
 praktisch prüfen.
+
+## Abalone-Regel- und Botprüfungen
+
+Die Abalone-Skripte für Regeln, Bot und Strategie werden derzeit aus dem Projektwurzelordner `F:/Minispiele` aufgerufen, beispielsweise `node Tests/Abalone/rules-regression.cjs`. Sie verwenden relative Pfade ab dem aktuellen Arbeitsverzeichnis. Die bestehenden gemeinsamen Regel- und Speicherprüfungen erfassen weiterhin sieben Spiele; Abalone wird mit seinen eigenen Tests geprüft.
+
+Der Othello-Test `accessibility-state-regression.cjs` prüft die Kennzeichnung des Bretts bei Vorschau, aktiver Partie und Spielende.
+
+Fortgeschrittene Spielstände: Der Dame-Zustandstest prüft zusätzlich eine echte Mehrfachschlagstellung nach Wiederaufnahme und einen Matchwechsel. `quarto-resume-regression.cjs` prüft die Wiederherstellung eines ausgewählten, noch nicht gesetzten Steins; `sudoku-resume-regression.cjs` prüft Speicherung und Wiederaufnahmefähigkeit von Eingaben und Notizen. Die Quarto- und Sudoku-Tests simulieren Teile der Umgebung; zusätzlich im Browser prüfen.
+
+Die Speicherbasis wird mit `storage-core-regression.cjs` auf Fehler, Altdaten und Ladereihenfolge geprüft. `player-reset-regression.cjs` prüft die Anbindung aller sieben Botspiele; `muehle-profile-reset-regression.cjs` prüft das Zurücksetzen des echten Mühle-Profilobjekts.
+
+`muehle-removal-resume-regression.cjs` speichert eine mit dem echten Regelkern erzeugte Mühle vor der Steinentnahme und prüft nach dem Laden die legale Entnahme und den Spielerwechsel. Die UI-Wiederaufnahme wird dabei nicht simuliert.
+
+Die Othello-Passprüfung stellt eine gespeicherte Passphase mit Matchstand wieder her und prüft einen ungültig gewordenen Callback. Die Tic-Tac-Toe-Prüfung simuliert die Wiederaufnahme einer wartenden Matchrunde. Beide verwenden eine simulierte Oberfläche.
+
+`storage-edge-regression.cjs` prüft die sieben Adapter auf erfolgreiche Speicherung, Schreib- und Lesefehler, fehlerhaftes JSON und den Erhalt des vorherigen Stands; bei Dame wird zusätzlich der ältere Speicherschlüssel geprüft.
+
+`shared-safety-regression.cjs` prüft Löschfehler, das Unterbinden nachträglichen Speicherns, gleichzeitige Hinweise, die Dialogbestätigung und die Navigation bei geöffneten Einstellungen.

@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quarto</title>
-    <link rel="stylesheet" href="style.css?v=20260904-3" />
+    <link rel="stylesheet" href="style.css?v=20261223-foundry-adaptive" />
     <link rel="stylesheet" href="../theme.css?v=20260904-2" />
     <link rel="stylesheet" href="../Shared/savedGameNotice.css" />
+    <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry" />
 </head>
-<body class="game-page game-quarto" data-mobile-orientation="both" data-adaptive-bot="QuartoAdaptiveBot" data-game-storage="QuartoStorage">
-    <div id="backIcon">⟵ Menü</div>
+<body class="game-page game-quarto foundry-design" data-mobile-orientation="both" data-adaptive-bot="QuartoAdaptiveBot" data-game-storage="QuartoStorage" data-profile-core="QuartoAICore" data-profile-ui="updateQuartoAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-quarto-adaptive andis-game-foundry-quarto-player-profile">
+    <button id="backIcon" class="secondary-button" type="button">Men&#252;</button>
     <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Quarto">Anleitung</a>
     <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
     <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">🔊</span>
@@ -17,7 +18,7 @@
         <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
             <h1 id="setupTitle" class="game-title">Quarto</h1>
 
-            <div class="settings">
+            <div class="settings foundry-settings-card">
                 <div class="cycle-group setting-row">
                     <span class="label">Spieler:</span>
                     <button id="modeButton" class="cycle-button" type="button">1 Spieler</button>
@@ -47,8 +48,8 @@
                 <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
             </div>
         </div>
+        <div id="setupBoardPreview" class="setup-board-preview" aria-label="Spielbrett und Steineauswahl in der Vorschau"></div>
         </section>
-        <div id="resumeConfirmBackdrop" class="quarto-confirm-backdrop" data-dialog-prefix="quarto" hidden></div>
         <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
         <section id="extraSettings" class="extra-settings" hidden>
             <h2>Einstellungen</h2>
@@ -66,22 +67,22 @@
         </div>
 
         <main>
-            <section class="status-panel" aria-live="polite">
+            <section class="status-panel foundry-info-card foundry-game-badge" aria-live="polite">
                 <div id="statusText" class="status-text">Spiel starten</div>
                 <div id="matchLine" class="match-line">Einzelrunde</div>
                 <div class="scoreboard" aria-label="Punktestand">
-                    <div class="score">
+                    <div class="score score-player foundry-player-score">
                         <span id="scorePlayer1Label" class="score-label">Spieler 1</span>
                     </div>
                     <span id="matchScore" class="match-score" hidden><span id="scorePlayer1">0</span>:<span id="scorePlayer2">0</span></span>
-                    <div class="score">
+                    <div class="score score-player foundry-player-score">
                         <span id="scorePlayer2Label" class="score-label">Spieler 2</span>
                     </div>
                 </div>
                 <div id="adaptivePanel" class="adaptive-panel" aria-live="polite">
                     <div class="adaptive-strength-row">
                         <span>Adaptive Stärke</span>
-                        <div id="adaptiveStrengthTrack" class="adaptive-strength-track" role="progressbar" aria-label="Adaptive Stärke" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
+                        <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Stärke" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
                             <span id="adaptiveStrengthFill" class="adaptive-strength-fill"></span>
                         </div>
                         <strong id="adaptiveStrengthValue">35%</strong>
@@ -94,7 +95,7 @@
                     <div id="piecePool" class="piece-pool" aria-label="Verfügbare Quarto-Spielsteine"></div>
                 </div>
 
-                <div class="board-wrapper">
+                <div class="board-wrapper foundry-preview-shell" data-preview-label="Vorschau: gespeichertes Spiel">
                     <div id="board" class="board" role="grid" aria-label="Quarto-Spielbrett"></div>
                 </div>
             </section>
@@ -107,7 +108,7 @@
 
         </section>
 
-        <footer class="footer">Andis Game Foundry | Quarto | by Andreas Rollinger | 2026.10.31</footer>
+        <footer class="footer">Andis Game Foundry | Quarto | by Andreas Rollinger | 2026.12.23</footer>
 
     <script src="../Shared/soundManager.js?v=20261120-1"></script>
     <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
@@ -116,12 +117,12 @@
     <script src="manuellBot.js?v=20260904-1"></script>
     <script src="adaptiveBot.js?v=20261103-2"></script>
     <script src="../Shared/botTiming.js"></script>
-    <script src="../Shared/mobileLayout.js"></script>
+    <script src="../Shared/mobileLayout.js?v=20261218-quarto-rollout"></script>
     <script src="../Shared/navigationGuard.js"></script>
     <script src="../Shared/boardLayout.js"></script>
-    <script src="../Shared/savedGameNotice.js"></script><script src="../Shared/resumeGameDialog.js"></script>
-    <script src="storage.js"></script>
-    <script src="game.js?v=20261120-1"></script>
+    <script src="../Shared/savedGameNotice.js"></script>
+    <script src="../Shared/storageCore.js"></script><script src="storage.js"></script>
+    <script src="../Shared/setupActions.js"></script><script src="../Shared/adaptiveStrength.js?v=20261223-foundry-adaptive"></script><script src="game.js?v=20261223-foundry-adaptive"></script>
     <script src="../Shared/matchConfirm.js"></script>
     <script src="../Shared/settingsMenu.js"></script>
     <script src="../Shared/buttonOverflow.js"></script>

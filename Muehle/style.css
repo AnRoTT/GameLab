@@ -7,8 +7,8 @@
 .action-hint{color:var(--text-main);font-size:.85rem}
 .scoreboard{margin-top:8px;gap:10px}
 .scoreboard>div{min-width:88px;padding:5px 10px;border:1px solid #30364c;border-radius:var(--radius-md);background:#141726}
-.scoreboard>div:first-child{border-color:rgba(79,140,255,.55)}
-.scoreboard>div:last-child{border-color:rgba(213,169,94,.55)}
+
+
 .scoreboard .score-label{display:block;color:var(--text-muted);font-size:.72rem;font-weight:400}
 .scoreboard .score-value{display:block;color:var(--text-main);font-size:.95rem;font-weight:700}
 .scoreboard .match-score{display:none;min-width:auto;padding:0 2px;color:var(--text-main);font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -22,8 +22,7 @@
 .game-side-panel .game-info{display:none}.phase-action-line{grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:3px;min-height:1.1em;margin:0}.phase-separator{color:var(--text-muted);font-size:.78rem}.phase-action-line .action-hint{min-height:0}
 .game-side-panel .score-label{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:.72rem;font-weight:400;line-height:normal;letter-spacing:normal}
 .game-side-panel .score-value{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:.95rem;font-weight:700;line-height:normal;letter-spacing:normal}
-.game-side-panel{width:min(100%,380px);padding:10px 12px;gap:6px}.scoreboard>div{min-width:126px;padding:7px 10px;gap:8px}.adaptive-panel{grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;gap:7px;min-height:54px;margin-top:4px;visibility:hidden}.adaptive-panel.active{visibility:visible}.adaptive-strength-row{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--text-muted);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:.76rem;line-height:normal}.adaptive-strength-track{flex:0 1 220px;width:min(100%,220px);height:8px;overflow:hidden;border:1px solid #3b4357;border-radius:999px;background:#10131e}.adaptive-strength-fill{display:block;width:35%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4f8cff,#8b5cf6);transition:width .25s ease}.adaptive-strength-row strong{min-width:38px;color:var(--text-main);font-size:.78rem;text-align:right}.board-wrapper{width:min(72vw,calc(72vh - 24px),680px)}
-.scoreboard>div:first-child{border-color:rgba(79,140,255,.55)}.scoreboard>div:last-child{border-color:rgba(213,169,94,.55)}.scoreboard>div:first-child.winner{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,140,255,.22),0 0 20px rgba(79,140,255,.72)}.scoreboard>div:last-child.winner{border-color:var(--quarto-gold);box-shadow:0 0 0 2px rgba(213,169,94,.22),0 0 20px rgba(213,169,94,.78)}
+.game-side-panel{width:min(100%,380px);padding:10px 12px;gap:6px}.scoreboard>div{min-width:126px;padding:7px 10px;gap:8px}.adaptive-panel{grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;gap:7px;min-height:54px;margin-top:4px;visibility:hidden}.adaptive-panel.active{visibility:visible}.board-wrapper{width:min(72vw,calc(72vh - 24px),680px)}
 .scoreboard>div:not(.match-score-box){min-width:100px}.match-score-box{display:none!important;align-items:center;justify-content:center;gap:5px;min-width:54px!important;padding:7px 8px!important;border-color:#3b4357!important;background:#141726!important}.match-score-box.active{display:flex!important}.match-score-label{color:var(--text-muted);font-size:.68rem;font-weight:400}.match-score-box strong{color:var(--text-main);font-size:.86rem;font-weight:700}
 .point-button.player-one,.point-button.player-two{width:clamp(42px,6vw,56px)}
 @media (max-width:700px){.point-button.player-one,.point-button.player-two{width:clamp(38px,11vw,48px)}}
@@ -92,9 +91,9 @@
        Edge Android die fehlerhafte Antialiasing-Kante der dicken Border. */
     border: 0;
     padding: 10px;
-    background: #d7bf68;
+    background: linear-gradient(145deg,#e4d07d 0%,#d7bf68 52%,#b49a47 100%);
     overflow: hidden;
-    box-shadow: 0 14px 32px rgba(0,0,0,.42);
+    box-shadow: 0 7px 18px rgba(0,0,0,.34);
 }
 
 .muehle-board::before {
@@ -103,8 +102,8 @@
     inset: 10px;
     z-index: 0;
     border-radius: 8px;
-    background: #f5f0bd;
-    box-shadow: inset 0 0 0 2px rgba(110,78,20,.35);
+    background: radial-gradient(circle at 50% 45%,#faf6d7 0%,#f5f0bd 64%,#e6dc9f 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 2px rgba(110,78,20,.35),inset 0 -2px 5px rgba(82,64,16,.14);
     pointer-events: none;
 }
 
@@ -170,17 +169,17 @@
 .point-button.player-two .muehle-stone { display: block; }
 
 .point-button.player-one .muehle-stone {
-    background: #fffdf0;
+    background: radial-gradient(circle at 50% 50%,#c7c9c7 0%,#e0e1de 42%,#f8f8f4 82%,#fff 100%);
     border: 3px solid #51401c;
     /* Kein inset-box-shadow: Edge Android schneidet die Ecke sonst beim
        Compositing des runden Steins ab. Der Innenring kommt aus ::after. */
-    box-shadow: 0 2px 4px rgba(0,0,0,.48);
+    box-shadow: 0 0 5px rgba(0,0,0,.42);
 }
 
 .point-button.player-two .muehle-stone {
-    background: #28251d;
+    background: radial-gradient(circle at 50% 50%,#514b3d 0%,#28251d 66%,#14130f 100%);
     border: 3px solid #11100d;
-    box-shadow: 0 2px 4px rgba(0,0,0,.35);
+    box-shadow: 0 0 5px rgba(0,0,0,.42);
 }
 
 .muehle-stone::after {
@@ -224,29 +223,7 @@
     }
 }
 
-.muehle-confirm-backdrop[hidden] { display: none; }
-.muehle-confirm-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1100;
-    display: grid;
-    place-items: center;
-    padding: 18px;
-    background: rgba(0, 0, 0, .62);
-    backdrop-filter: blur(2px);
-}
-.muehle-confirm-dialog {
-    width: min(100%, 360px);
-    padding: 16px;
-    border: 1px solid #30364c;
-    border-radius: var(--radius-lg);
-    background: rgba(16, 18, 26, .98);
-    box-shadow: var(--shadow-soft);
-    text-align: center;
-}
-.muehle-confirm-dialog h2 { margin: 0 0 8px; font-size: 1rem; }
-.muehle-confirm-dialog p { margin: 0 0 14px; color: var(--text-muted); font-size: .85rem; }
-.muehle-confirm-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
 
 .point-button.valid-target { box-shadow: 0 0 0 5px #4b8c58; }
 .point-button.available-source { box-shadow: 0 0 0 4px #bd8b20; }
@@ -312,6 +289,13 @@
 .point-button.selected-source .muehle-stone { box-shadow: 0 0 0 5px #bd8b20; }
 .point-button.removal-target .muehle-point,
 .point-button.removal-target .muehle-stone { box-shadow: 0 0 0 5px #a83f35; }
+
+.board-wrapper.foundry-preview-shell { position: relative; }
+.board-wrapper.foundry-preview-shell.is-locked {
+    opacity: .48;
+    filter: grayscale(55%) saturate(.55);
+    pointer-events: none;
+}
 
 /* Mobile Landscape: Brett links, InfoBadge und Spielaktion rechts. */
 @media (orientation: landscape) and (max-height: 700px) {
@@ -405,4 +389,60 @@
 .board-disabled {
     opacity: .45;
     filter: grayscale(35%);
+}
+
+/* Das mobile Vorschau- und Spiellayout folgt der Abalone/Dame-Aufteilung. */
+.desktop-stage {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
+.desktop-stage > .setup-screen,
+.desktop-stage > .game-screen {
+    width: min(100%, 980px);
+    margin-inline: auto;
+}
+
+.setup-screen > .game-actions { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+.setup-screen > .game-actions [hidden] { display: none !important; }
+.setup-screen > .game-actions.has-resume { flex-direction: row; justify-content: center; }
+
+.mobile-prototype.mobile-board-split .mobile-board-stage .board-wrapper { flex: 0 1 auto; width: min(92vw, 48dvh, 420px); max-width: 100%; margin: auto; }
+@media (orientation: landscape) { .mobile-prototype.mobile-board-split .mobile-board-stage .board-wrapper { width: min(84vh, 48vw, 600px); } }
+@media (orientation: landscape) and (max-height: 700px) {
+    .mobile-prototype.mobile-board-split:not(.game-active) .mobile-board-stage > .board-wrapper {
+        width: min(78vh, calc(100dvh - 58px), 520px);
+    }
+}
+
+@media (max-width: 700px) {
+    .mobile-prototype .game-screen-header { display: flex; }
+    .mobile-prototype .game-side-panel { width: min(100%, 570px); }
+    .mobile-prototype .mobile-game-actions { flex-direction: row; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+    .mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions {
+        align-self: stretch !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        margin-inline: auto !important;
+    }
+
+    .mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #startButton,
+    .mobile-prototype.mobile-board-split:not(.game-active) .setup-screen > .game-actions > #resumeSavedButton {
+        flex: 0 0 auto;
+        width: max-content !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
 }
