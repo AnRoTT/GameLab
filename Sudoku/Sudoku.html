@@ -4,15 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sudoku</title>
-    <link rel="stylesheet" href="style.css?v=20261221-sudoku-mobile-setup-actions">
+    <link rel="stylesheet" href="style.css?v=20261229-review-foundry">
     <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="../Shared/savedGameNotice.css">
     <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry">
+    <link rel="stylesheet" href="../Shared/quickControls.css">
 </head>
 <body class="game-page game-sudoku foundry-design mobile-board-split" data-mobile-orientation="both" data-game-storage="SudokuStorage">
-    <button id="backIcon" class="secondary-button" type="button">Men&#252;</button>
-    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Sudoku">Anleitung</a>
-    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <button id="backIcon" data-i18n="s.menu" class="secondary-button" type="button">Men&#252;</button>
+    <a id="helpIcon" data-i18n-aria="s.helpLabel" data-i18n="s.help" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Sudoku">Anleitung</a>
+    <button id="settingsToggle" data-i18n-aria="settings.title" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
     <span id="soundToggle" class="sound-toggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">&#128266;</span>
 
     <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
@@ -20,59 +21,59 @@
         <div class="landscape-setup-panel">
         <div class="settings foundry-settings-card">
             <div class="cycle-group setting-row">
-                <span class="label">Schwierigkeit:</span>
+                <span class="label" data-i18n="s.difficulty">Schwierigkeit:</span>
                 <button id="difficultyButton" class="cycle-button" type="button">Leicht</button>
             </div>
         </div>
         <div class="game-actions">
+            <button id="resumeSavedButton" data-i18n="s.resume" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
             <button id="startButton" class="primary-button" type="button">Neues Rätsel</button>
-            <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
             <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-                <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
+                <button id="setupExtraSettingsToggle" data-i18n-aria="s.more" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
             </div>
         </div>
         </div>
-        <div id="setupBoardPreview" class="setup-board-preview" aria-label="Sudoku-Spielbrett Vorschau"></div>
+        <div id="setupBoardPreview" data-i18n-aria="s.preview" class="setup-board-preview" aria-label="Sudoku-Spielbrett Vorschau"></div>
     </section>
 
     <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
     <section id="extraSettings" class="extra-settings" hidden>
-        <h2>Einstellungen</h2>
+        <h2 data-i18n="settings.title">Einstellungen</h2>
         <button id="settingsSound" class="settings-action" type="button">🔊 Sound an</button>
-        <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
+        <button id="settingsClose" data-i18n="settings.close" class="settings-action settings-close" type="button">Schließen</button>
     </section>
 
     <div id="newPuzzleConfirmBackdrop" class="sudoku-confirm-backdrop" hidden>
         <section class="sudoku-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="newPuzzleConfirmTitle">
-            <h2 id="newPuzzleConfirmTitle">Neues Rätsel starten?</h2>
-            <p>Das aktuelle Rätsel und dein Fortschritt werden verworfen.</p>
+            <h2 id="newPuzzleConfirmTitle" data-i18n="s.confirmTitle">Neues Rätsel starten?</h2>
+            <p data-i18n="s.confirmBody">Das aktuelle Rätsel und dein Fortschritt werden verworfen.</p>
             <div class="sudoku-confirm-actions">
-                <button id="newPuzzleCancel" class="settings-action" type="button">Nein</button>
-                <button id="newPuzzleConfirm" class="settings-action danger" type="button">Ja, neues Rätsel</button>
+                <button id="newPuzzleCancel" data-i18n="s.no" class="settings-action" type="button">Nein</button>
+                <button id="newPuzzleConfirm" data-i18n="s.yesNew" class="settings-action danger" type="button">Ja, neues Rätsel</button>
             </div>
         </section>
     </div>
 
     <div id="customImportAssistant" class="sudoku-import-backdrop" hidden>
         <section class="sudoku-import-dialog" role="dialog" aria-modal="true" aria-labelledby="customImportTitle">
-            <h2 id="customImportTitle">Sudoku aus Foto übernehmen</h2>
-            <p id="customImportInstruction">Ziehe die vier Eckpunkte genau auf den äußeren Sudoku-Rahmen.</p>
+            <h2 id="customImportTitle" data-i18n="s.importTitle">Sudoku aus Foto übernehmen</h2>
+            <p id="customImportInstruction" data-i18n="s.importInstruction">Ziehe die vier Eckpunkte genau auf den äußeren Sudoku-Rahmen.</p>
             <div class="sudoku-import-preview">
                 <canvas id="customImportCanvas" aria-label="Foto mit verschiebbarem Sudoku-Rahmen"></canvas>
                 <canvas id="customImportMagnifier" class="sudoku-import-magnifier" width="200" height="200" aria-label="Vergrößerung des aktiven Eckpunkts"></canvas>
             </div>
-            <p id="customImportHint" class="custom-puzzle-status">Die Ausrichtung wird zuerst nur geprüft.</p>
+            <p id="customImportHint" data-i18n="s.importHint" class="custom-puzzle-status">Die Ausrichtung wird zuerst nur geprüft.</p>
             <p id="customImportQuality" class="custom-import-quality" aria-live="polite"></p>
             <div class="sudoku-confirm-actions">
-                <button id="customImportCancel" class="settings-action" type="button">Abbrechen</button>
-                <button id="customImportAccept" class="settings-action" type="button">Ausrichtung übernehmen</button>
+                <button id="customImportCancel" data-i18n="s.cancel" class="secondary-button" type="button">Abbrechen</button>
+                <button id="customImportAccept" data-i18n="s.importAccept" class="primary-button" type="button">Ausrichtung übernehmen</button>
             </div>
         </section>
     </div>
 
     <div id="customImportReview" class="sudoku-import-backdrop" hidden>
         <section class="sudoku-import-dialog sudoku-import-review-dialog" role="dialog" aria-modal="true" aria-labelledby="customReviewTitle">
-            <h2 id="customReviewTitle">Ziffer bitte prüfen</h2>
+            <h2 id="customReviewTitle" data-i18n="s.reviewTitle">Ziffer bitte prüfen</h2>
             <p id="customReviewQuestion"></p>
             <div class="sudoku-review-grid-preview">
                 <canvas id="customReviewGridCanvas" width="240" height="240" aria-label="Sudoku-Raster mit markierter Prüfposition"></canvas>
@@ -87,7 +88,7 @@
 
     <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
         <div class="game-screen-header" aria-label="Spielsteuerung">
-            <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zurück zu den Sudoku-Einstellungen">← Zurück</button>
+            <button id="mobileSettingsBack" data-i18n="s.back" class="mobile-settings-back" type="button" aria-label="Zurück zu den Sudoku-Einstellungen">← Zurück</button>
             <h1 class="game-title">Sudoku</h1>
             <div class="game-screen-controls">
                 <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">⛶ Vollbild</button>
@@ -96,26 +97,26 @@
 
         <div class="sudoku-layout">
             <div class="board-wrapper foundry-preview-shell" data-preview-label="Vorschau: Spiel noch nicht gestartet">
-                <div id="board" class="sudoku-board" role="grid" aria-label="Sudoku-Spielfeld" tabindex="0"></div>
+                <div id="board" data-i18n-aria="s.board" class="sudoku-board" role="grid" aria-label="Sudoku-Spielfeld" tabindex="0"></div>
                 <div id="ocrLiveGrid" class="ocr-live-grid" aria-label="Live-OCR-Vorschau" hidden></div>
                 <div id="ocrProgressBadge" class="ocr-progress-badge" role="status" aria-live="polite" hidden></div>
             </div>
 
-            <section class="sudoku-controls" aria-label="Sudoku-Eingabe">
-                <div id="numberPad" class="number-pad" aria-label="Zahlenfeld"></div>
-                <button id="newPuzzleButton" class="secondary-button tool-button new-puzzle-button" type="button">Neues Rätsel</button>
+            <section class="sudoku-controls" data-i18n-aria="s.input" aria-label="Sudoku-Eingabe">
+                <div id="numberPad" data-i18n-aria="s.numberPad" class="number-pad" aria-label="Zahlenfeld"></div>
+                <button id="newPuzzleButton" data-i18n="s.new" class="secondary-button tool-button new-puzzle-button" type="button">Neues Rätsel</button>
                 <div class="tool-row">
-                    <button id="notesButton" class="secondary-button tool-button" type="button" aria-pressed="false">Notizen</button>
-                    <button id="undoButton" class="secondary-button tool-button" type="button" disabled>Zurück</button>
-                    <button id="redoButton" class="secondary-button tool-button" type="button" disabled>Vor</button>
-                    <button id="checkButton" class="secondary-button tool-button" type="button">Prüfen</button>
-                    <button id="hintButton" class="secondary-button tool-button" type="button">Hinweis</button>
-                    <button id="customSolveButton" class="secondary-button tool-button" type="button" hidden>Lösung anzeigen</button>
+                    <button id="notesButton" data-i18n="s.notes" class="secondary-button tool-button" type="button" aria-pressed="false">Notizen</button>
+                    <button id="undoButton" data-i18n="s.undo" class="secondary-button tool-button" type="button" disabled>Zurück</button>
+                    <button id="redoButton" data-i18n="s.redo" class="secondary-button tool-button" type="button" disabled>Vor</button>
+                    <button id="checkButton" data-i18n="s.check" class="secondary-button tool-button" type="button">Prüfen</button>
+                    <button id="hintButton" data-i18n="s.hint" class="secondary-button tool-button" type="button">Hinweis</button>
+                    <button id="customSolveButton" data-i18n="s.solve" class="secondary-button tool-button" type="button" hidden>Lösung anzeigen</button>
                 </div>
                 <div id="customPuzzleTools" class="custom-puzzle-tools" hidden>
-                    <button id="customImportButton" class="secondary-button tool-button" type="button">Foto importieren</button>
-                    <button id="customValidateButton" class="secondary-button tool-button" type="button">Rätsel prüfen</button>
-                    <button id="customResetButton" class="secondary-button tool-button" type="button">Zurücksetzen</button>
+                    <button id="customImportButton" data-i18n="s.import" class="secondary-button tool-button" type="button">Foto importieren</button>
+                    <button id="customValidateButton" data-i18n="s.validate" class="secondary-button tool-button" type="button">Rätsel prüfen</button>
+                <button id="customResetButton" data-i18n="s.reset" class="secondary-button tool-button settings-action danger" type="button">Zurücksetzen</button>
                     <input id="customImportInput" type="file" accept="image/*" capture="environment" hidden>
                 </div>
                 <p id="customPuzzleStatus" class="custom-puzzle-status" aria-live="polite"></p>
@@ -126,9 +127,9 @@
         </div>
     </section>
 
-    <footer class="footer">Andis Game Foundry | Sudoku | by Andreas Rollinger | 2026.12.23</footer>
+    <footer class="footer">Andis Game Foundry | Sudoku | by Andreas Rollinger | 2026.12.29</footer>
 
-    <script src="../Shared/soundManager.js"></script>
+    <script src="../Shared/i18n.js"></script><script src="../Shared/locales/de.js"></script><script src="../Shared/locales/en.js"></script><script src="locales/de.js"></script><script src="locales/en.js"></script><script src="../Shared/soundManager.js"></script>
     <script src="../Shared/mobileLayout.js"></script>
     <script src="../Shared/navigationGuard.js"></script>
     <script src="../Shared/savedGameNotice.js"></script>
@@ -138,7 +139,7 @@
     <script src="solver.js"></script>
     <script src="difficulty.js"></script>
     <script src="../Shared/storageCore.js"></script><script src="storage.js"></script>
-    <script src="game.js"></script>
+    <script src="game.js?v=20261229-mobile-sandbox"></script>
     <script src="../Shared/matchConfirm.js"></script>
     <script src="../Shared/settingsMenu.js"></script>
     <script src="../Shared/buttonOverflow.js"></script>
@@ -153,5 +154,6 @@
             setTimeout(() => { window.location.href = href; }, 100);
         });
     </script>
+    <script src="../Shared/quickControls.js"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@
         if (notice) notice.hidden = true;
     }
 
-    function show(message = "Spiel gespeichert", duration = 1000, onComplete) {
+    function show(message = window.AndisI18n?.t("storage.saved") || "Spiel gespeichert", duration = 1000, onComplete) {
         const notice = ensureNotice();
         if (timer) window.clearTimeout(timer);
         notice.textContent = message;

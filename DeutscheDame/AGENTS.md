@@ -20,3 +20,7 @@
 
 - Schlagfolgen mit einer und mehreren Möglichkeiten, Wiederaufnahme,
   Matchwechsel sowie Maus-/Tastaturwechsel prüfen.
+
+## Sprachen
+
+- Deutsch und Englisch verwenden die gemeinsamen Sprachfunktionen und die spielbezogenen Dateien unter `locales/`. Beim Sprachwechsel bleiben laufende und gespeicherte Spielzustände erhalten. Die Anleitung wird passend zur ausgewählten Sprache geöffnet.

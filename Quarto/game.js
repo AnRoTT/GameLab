@@ -1,5 +1,6 @@
 (function () {
     "use strict";
+    const t = (key, values) => window.AndisI18n.t(key, values);
 
     const boardElement = document.getElementById("board");
     const poolElement = document.getElementById("piecePool");
@@ -127,6 +128,7 @@
     let savedInSetup = false;
     let leavingToMenu = false;
     let returningToSetup = false;
+    let statusDescriptor = { key: "q.setup", values: {} };
     const scores = [0, 0];
     const playerProfile = QuartoAICore.createPlayerProfile();
     window.quartoPlayerProfile = playerProfile;
@@ -158,7 +160,8 @@
                 botLevelIndex,
                 adaptSpeedIndex
             },
-            status: statusElement.textContent
+            status: statusElement.textContent,
+            statusDescriptor
         };
     }
 
@@ -210,10 +213,10 @@
         previewShell?.classList.toggle("is-locked", previewLocked);
         if (previewShell) {
             previewShell.dataset.previewLabel = savedWaiting
-                ? "Vorschau: gespeichertes Spiel"
-                : "Vorschau - Spiel noch nicht gestartet";
+                ? t("q.previewSaved")
+                : t("q.previewNew");
         }
-        if (!gameStarted) startButton.textContent = savedWaiting ? "Neues Spiel" : "Jetzt spielen";
+        if (!gameStarted) { startButton.textContent = t(savedWaiting ? "q.new" : "q.start"); startButton.dataset.matchAbort = "false"; }
         modeButton.disabled = savedWaiting;
         matchButton.disabled = savedWaiting;
         botLevelButton.disabled = savedWaiting || !onePlayer;
@@ -225,7 +228,7 @@
 
 
 
-    function playerName(player) { return player === 0 ? "Spieler 1" : (onePlayer ? "Bot" : "Spieler 2"); }
+    function playerName(player) { return player === 0 ? t("q.player1") : (onePlayer ? "Bot" : t("q.player2")); }
     function isBot(player) { return onePlayer && player === 1; }
     function isAdaptiveBot() { return onePlayer && botLevelIndex === 4; }
     function adaptiveSpeed() { return ADAPT_SPEEDS[adaptSpeedIndex].key; }
@@ -246,7 +249,7 @@
         );
         adaptivePanel.classList.toggle("active", active);
         adaptiveButton.classList.toggle("is-active", active);
-        adaptiveButton.textContent = active ? ADAPT_SPEEDS[adaptSpeedIndex].label : "—";
+        adaptiveButton.textContent = active ? t(["q.slow", "q.normal", "q.fast"][adaptSpeedIndex]) : "-";
         adaptiveButton.disabled = !active || hasSavedGameInSetup() || (gameStarted && (matchModeIndex > 0 || !gameOver));
         adaptiveButton.classList.toggle("button-disabled", adaptiveButton.disabled);
         adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill));
@@ -269,7 +272,7 @@
     function pieceMarkup(piece) { return `<span class="${pieceClasses(piece)}" aria-hidden="true"></span>`; }
 
     function pieceDescription(piece) {
-        return `Spielstein ${piece + 1}: ${(piece & 1) ? "hell" : "dunkel"}, ${(piece & 2) ? "rund" : "eckig"}, ${(piece & 4) ? "hoch" : "klein"}, ${(piece & 8) ? "gefüllt" : "mit Loch"}`;
+        return t("q.piece", { number: piece + 1, color: t((piece & 1) ? "q.light" : "q.dark"), shape: t((piece & 2) ? "q.round" : "q.square"), height: t((piece & 4) ? "q.tall" : "q.short"), fill: t((piece & 8) ? "q.solid" : "q.hollow") });
     }
 
     function clearKeyboardFocus() {
@@ -350,7 +353,7 @@
             cell.className = `board-cell${piece === null && selectedPiece !== null ? " open" : ""}${placementClass}`;
             cell.dataset.index = index;
             cell.setAttribute("role", "gridcell");
-            cell.setAttribute("aria-label", piece === null ? `Freies Feld ${index + 1}` : `Feld ${index + 1}, belegt`);
+            cell.setAttribute("aria-label", t(piece === null ? "q.freeCell" : "q.occupiedCell", { number: index + 1 }));
             const unavailable = piece !== null || selectedPiece === null || gameOver || isBot(1 - chooser);
             // Nicht nutzbare Felder bleiben semantisch deaktiviert, werden
             // aber nicht als natives disabled-Button-Element dargestellt.
@@ -409,7 +412,7 @@
             if (prior && !prior.disabled && prior.getAttribute("aria-disabled") !== "true") focusElement(prior);
             else focusFirstAvailable(target, true);
         }
-        botLevelButton.textContent = onePlayer ? `Bot – ${BOT_LEVELS[botLevelIndex]}` : "2 Spieler lokal";
+        botLevelButton.textContent = onePlayer ? `Bot - ${t(["q.beginner", "q.hobby", "q.club", "q.master", "q.adaptive"][botLevelIndex])}` : t("q.local");
         const savedWaiting = hasSavedGameInSetup();
         botLevelButton.disabled = !onePlayer || savedWaiting || (gameStarted && (matchModeIndex > 0 || !gameOver));
         botLevelButton.classList.toggle("button-disabled", botLevelButton.disabled);
@@ -418,19 +421,35 @@
         startButton.disabled = false;
         startButton.classList.toggle("button-disabled", startButton.disabled);
         matchLineElement.textContent = matchModeIndex === 0
-            ? "Einzelrunde"
-            : "Abwechselnd";
-        scorePlayer1Label.textContent = "Spieler 1";
-        scorePlayer2Label.textContent = onePlayer ? "Bot" : "Spieler 2";
+            ? t("q.single")
+            : t("q.alternating");
+        scorePlayer1Label.textContent = t("q.player1");
+        scorePlayer2Label.textContent = onePlayer ? "Bot" : t("q.player2");
         updateAdaptiveUI();
         updateResumeAction();
     }
 
-    function setStatus(text) { statusElement.textContent = text; }
+    function setStatus(key, values = {}) { statusDescriptor = { key, values }; statusElement.textContent = t(key, values); }
+
+    function refreshStatus() {
+        if (!gameStarted) { setStatus(hasSavedGameInSetup() ? "q.savedPreview" : "q.setup"); return; }
+        if (gameOver) {
+            if (!winningLine.length) { setStatus("q.draw"); return; }
+            const keys = { dunkle: "q.attrDark", helle: "q.attrLight", eckige: "q.attrSquare", runde: "q.attrRound", kleine: "q.attrShort", hohe: "q.attrTall", hohle: "q.attrHollow", gefüllte: "q.attrSolid" };
+            const attributes = QuartoAICore.getCommonAttributes(winningLine.map(index => board[index])).map(attribute => t(keys[attribute]));
+            const reason = attributes.length > 1 ? `${attributes.slice(0, -1).join(", ")} ${t("q.and")} ${attributes.at(-1)}` : attributes[0];
+            setStatus("q.win", { player: playerName(1 - chooser), reason });
+            return;
+        }
+        if (botTimer !== null) { setStatus(isAdaptiveBot() ? "q.adaptiveThinking" : "q.botThinking"); return; }
+        if (selectedPiece !== null) setStatus("q.place", { player: playerName(1 - chooser) });
+        else setStatus("q.choose", { chooser: playerName(chooser), receiver: playerName(1 - chooser) });
+    }
 
     function updateMobileGameAction(label, hidden = false) {
         if (!mobileGameAction) return;
-        mobileGameAction.textContent = label;
+        mobileGameAction.textContent = t(label);
+        mobileGameAction.dataset.matchAbort = String(label === "q.cancel" && !hidden);
         mobileGameAction.hidden = hidden;
     }
 
@@ -466,7 +485,7 @@
         if (!fromBot) window.AndisSound?.playUiClick?.(0.2);
         selectedPiece = piece;
         remainingPieces = remainingPieces.filter((item) => item !== piece);
-        setStatus(`${playerName(1 - chooser)} ist am Zug und platziert den Spielstein.`);
+        setStatus("q.place", { player: playerName(1 - chooser) });
         render();
         if (isBot(1 - chooser)) scheduleBotMove();
         saveCurrentGame();
@@ -483,15 +502,17 @@
         selectedPiece = null;
         const winningLine = QuartoAICore.findWinningLine(board);
         if (winningLine) {
-            const attributes = QuartoAICore.getCommonAttributes(winningLine.map((lineIndex) => board[lineIndex]));
+            const keys = { dunkle: "q.attrDark", helle: "q.attrLight", eckige: "q.attrSquare", runde: "q.attrRound", kleine: "q.attrShort", hohe: "q.attrTall", hohle: "q.attrHollow", gefüllte: "q.attrSolid" };
+            const attributeKeys = QuartoAICore.getCommonAttributes(winningLine.map((lineIndex) => board[lineIndex])).map(attribute => keys[attribute]);
+            const attributes = attributeKeys.map(t);
             const reason = attributes.length === 1
                 ? attributes[0]
-                : `${attributes.slice(0, -1).join(", ")} und ${attributes[attributes.length - 1]}`;
-            return finish(`${playerName(1 - chooser)} gewinnt: vier ${reason} Steine.`, winningLine, 1 - chooser);
+                : `${attributes.slice(0, -1).join(", ")} ${t("q.and")} ${attributes[attributes.length - 1]}`;
+            return finish({ key: "q.win", values: { player: playerName(1 - chooser), reason }, winner: 1 - chooser, attributes: attributeKeys }, winningLine, 1 - chooser);
         }
-        if (!remainingPieces.length) return finish("Unentschieden - alle Spielsteine sind platziert.");
+        if (!remainingPieces.length) return finish({ key: "q.draw", values: {} });
         chooser = 1 - chooser;
-        setStatus(`${playerName(chooser)} wählt einen Spielstein für ${playerName(1 - chooser)}.`);
+        setStatus("q.choose", { chooser: playerName(chooser), receiver: playerName(1 - chooser) });
         render();
         if (isBot(chooser)) scheduleBotMove();
         saveCurrentGame();
@@ -499,7 +520,7 @@
 
     function scheduleBotMove(isOpeningMove = false) {
         window.clearTimeout(botTimer);
-        setStatus(isAdaptiveBot() ? "Adaptiver Bot denkt ..." : "Bot denkt ...");
+        setStatus(isAdaptiveBot() ? "q.adaptiveThinking" : "q.botThinking");
         render();
         const normalThinkTime = isAdaptiveBot()
             ? QuartoAdaptiveBot.getThinkTime()
@@ -518,6 +539,7 @@
                 : QuartoManualBot.chooseCell(state, QUARTO_BOT_PLAYER, botLevelIndex + 1, botSearchCache))
             : null;
         botTimer = window.setTimeout(() => {
+            botTimer = null;
             if (gameOver || !gameStarted || !isBot(chooser) && selectedPiece === null || !isBot(1 - chooser) && selectedPiece !== null) return;
             if (selectedPiece === null) {
                 choosePiece(plannedPiece, true);
@@ -533,15 +555,17 @@
         if (isAdaptiveBot()) {
             QuartoAdaptiveBot.recordRoundResult(winner === 0 ? "playerWin" : winner === 1 ? "botWin" : "draw");
         }
-        setStatus(message);
+        statusDescriptor = message;
+        statusElement.textContent = t(message.key, message.values);
         if (winner === 0) scores[0] += 1;
         if (winner === 1) scores[1] += 1;
         renderScores();
         clearWinnerScore();
         if (winner === 0) scorePlayer1Label.parentElement.classList.add("winner");
         if (winner === 1) scorePlayer2Label.parentElement.classList.add("winner");
-        startButton.textContent = matchModeIndex === 0 ? "Jetzt spielen" : "Nächste Runde";
-        updateMobileGameAction(matchModeIndex === 0 ? "Neues Spiel" : "Neue Runde");
+        startButton.textContent = t(matchModeIndex === 0 ? "q.start" : "q.next");
+        startButton.dataset.matchAbort = "false";
+        updateMobileGameAction(matchModeIndex === 0 ? "q.new" : "q.nextMobile");
         if (matchModeIndex === 0) {
             matchInProgress = false;
         } else {
@@ -576,9 +600,9 @@
         gameOver = true;
         document.body.classList.remove("game-active");
         renderScores();
-        startButton.textContent = "Jetzt spielen";
-        updateMobileGameAction("Spiel abbrechen", true);
-        setStatus("Einstellungen ändern und 'Jetzt spielen' klicken.");
+        startButton.textContent = t("q.start");
+        updateMobileGameAction("q.cancel", true);
+        setStatus("q.setupChange");
         render();
         if (keyboardMode) startButton.focus();
         QuartoStorage.clear();
@@ -612,9 +636,10 @@
             fullscreenController?.requestIfChosen();
         }
         QuartoAdaptiveBot.beginRound({ enabled: isAdaptiveBot(), adaptSpeed: adaptiveSpeed() });
-        startButton.textContent = "Spiel abbrechen";
-        updateMobileGameAction("Spiel abbrechen");
-        setStatus(`${playerName(chooser)} wählt einen Spielstein für ${playerName(1 - chooser)}.`);
+        startButton.textContent = t("q.cancel");
+        startButton.dataset.matchAbort = "true";
+        updateMobileGameAction("q.cancel");
+        setStatus("q.choose", { chooser: playerName(chooser), receiver: playerName(1 - chooser) });
         render();
         stabilizeLandscapeBoard();
         focusFirstAvailable(poolElement);
@@ -630,8 +655,8 @@
         gameStarted = false;
         gameOver = true;
         matchInProgress = false;
-        startButton.textContent = "Jetzt spielen";
-        updateMobileGameAction("Spiel abbrechen", true);
+        startButton.textContent = t("q.start");
+        updateMobileGameAction("q.cancel", true);
         if (mobilePrototype) showMobileSetup();
         updateResumeAction();
     }
@@ -642,12 +667,12 @@
             showSetupAfterSavedGame();
             return;
         }
-        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("q.saveFailed"), 3000); return; }
         window.clearTimeout(botTimer);
         botTimer = null;
         returningToSetup = true;
         savedInSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("q.saved"), 1000, () => {
             returningToSetup = false;
             showSetupAfterSavedGame();
         });
@@ -661,11 +686,11 @@
             return;
         }
         if (hasSavableGame()) {
-            if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+            if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("q.saveFailed"), 3000); return; }
             leavingToMenu = true;
             window.clearTimeout(botTimer);
             botTimer = null;
-            window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+            window.AndisSavedGameNotice?.show?.(t("q.saved"), 1000, () => {
                 window.location.href = "../index.html?menu=1";
             });
             return;
@@ -687,9 +712,9 @@
         onePlayer = Boolean(saved.settings.onePlayer);
         botLevelIndex = saved.settings.botLevelIndex;
         adaptSpeedIndex = saved.settings.adaptSpeedIndex;
-        modeButton.textContent = onePlayer ? "1 Spieler" : "2 Spieler";
+        modeButton.textContent = t(onePlayer ? "q.one" : "q.two");
         matchModeIndex = saved.matchModeIndex;
-        matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+        matchButton.textContent = t(matchModeIndex === 0 ? "q.single" : "q.alternating");
 
         board = saved.board.slice();
         remainingPieces = saved.remainingPieces.slice();
@@ -708,14 +733,15 @@
         if (isAdaptiveBot() && !gameOver) QuartoAdaptiveBot.beginRound({ enabled: true, adaptSpeed: adaptiveSpeed(), savedRoundSnapshot: saved.adaptiveRoundSnapshot });
         renderScores();
         render();
-        setStatus(saved.status || `${playerName(chooser)} wählt einen Spielstein für ${playerName(1 - chooser)}.`);
+        refreshStatus();
         if (gameOver) {
-            startButton.textContent = matchModeIndex === 0 ? "Jetzt spielen" : "Nächste Runde";
-            updateMobileGameAction(matchModeIndex === 0 ? "Neues Spiel" : "Neue Runde");
+            startButton.textContent = t(matchModeIndex === 0 ? "q.start" : "q.next");
+            updateMobileGameAction(matchModeIndex === 0 ? "q.new" : "q.nextMobile");
             winningLine.forEach(index => boardElement.children[index]?.classList.add("win"));
         } else {
-            startButton.textContent = "Spiel abbrechen";
-            updateMobileGameAction("Spiel abbrechen");
+            startButton.textContent = t("q.cancel");
+            startButton.dataset.matchAbort = "true";
+            updateMobileGameAction("q.cancel");
         }
         if (mobilePrototype) {
             showMobileGame();
@@ -732,30 +758,30 @@
     modeButton.addEventListener("click", () => {
         if (gameStarted && !gameOver) return;
         onePlayer = !onePlayer;
-        modeButton.textContent = onePlayer ? "1 Spieler" : "2 Spieler";
-        setStatus("Spiel starten");
+        modeButton.textContent = t(onePlayer ? "q.one" : "q.two");
+        setStatus("q.startStatus");
         render();
     });
     botLevelButton.addEventListener("click", () => {
         if (botLevelButton.disabled) return;
         botLevelIndex = (botLevelIndex + 1) % BOT_LEVELS.length;
         render();
-        setStatus("Spiel starten");
+        setStatus("q.startStatus");
     });
     adaptiveButton.addEventListener("click", () => {
         if (adaptiveButton.disabled) return;
         adaptSpeedIndex = (adaptSpeedIndex + 1) % ADAPT_SPEEDS.length;
         QuartoAdaptiveBot.setAdaptSpeed(adaptiveSpeed());
         render();
-        setStatus("Spiel starten");
+        setStatus("q.startStatus");
     });
     matchButton.addEventListener("click", () => {
         if (gameStarted && !gameOver) return;
         matchModeIndex = (matchModeIndex + 1) % MATCH_OPTIONS.length;
-        matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+        matchButton.textContent = t(matchModeIndex === 0 ? "q.single" : "q.alternating");
         render();
         renderScores();
-        setStatus("Spiel starten");
+        setStatus("q.startStatus");
     });
     startButton.addEventListener("click", () => {
         if (!gameStarted && hasSavedGameInSetup()) {
@@ -776,7 +802,7 @@
             botSearchCache = QuartoAICore.createSearchCache();
             clearWinnerScore();
             renderScores();
-            setStatus("Einstellungen wählen und 'Jetzt spielen' klicken.");
+            setStatus("q.setup");
             render();
             requestAnimationFrame(() => window.AndisSetupActions.animateStartButtonToCenter(startButton, previousRect));
             return;
@@ -843,31 +869,40 @@
 
     updateResumeAction();
     const savedQuarto = QuartoStorage.load();
-    const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
     if (isValidSavedState(savedQuarto)) {
-        if (returnedFromGuide) restoreSavedGame(savedQuarto);
-        else {
-            onePlayer = Boolean(savedQuarto.settings.onePlayer);
-            botLevelIndex = savedQuarto.settings.botLevelIndex;
-            adaptSpeedIndex = savedQuarto.settings.adaptSpeedIndex;
-            matchModeIndex = savedQuarto.matchModeIndex;
-            board = savedQuarto.board.slice();
-            remainingPieces = savedQuarto.remainingPieces.slice();
-            selectedPiece = savedQuarto.selectedPiece;
-            chooser = savedQuarto.chooser;
-            startingChooser = savedQuarto.startingChooser;
-            matchInProgress = Boolean(savedQuarto.matchInProgress);
-            gameOver = Boolean(savedQuarto.gameOver);
-            scores[0] = Number(savedQuarto.scores?.[0]) || 0;
-            scores[1] = Number(savedQuarto.scores?.[1]) || 0;
-            winningLine = Array.isArray(savedQuarto.winningLine) ? savedQuarto.winningLine.slice() : [];
-            modeButton.textContent = onePlayer ? "1 Spieler" : "2 Spieler";
-            matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
-            botLevelButton.textContent = onePlayer ? `Bot – ${BOT_LEVELS[botLevelIndex]}` : "2 Spieler lokal";
-            setStatus("Gespeichertes Spiel - Vorschau");
-            renderScores();
-            render();
-            winningLine.forEach(index => boardElement.children[index]?.classList.add("win"));
-        }
+        onePlayer = Boolean(savedQuarto.settings.onePlayer);
+        botLevelIndex = savedQuarto.settings.botLevelIndex;
+        adaptSpeedIndex = savedQuarto.settings.adaptSpeedIndex;
+        matchModeIndex = savedQuarto.matchModeIndex;
+        board = savedQuarto.board.slice();
+        remainingPieces = savedQuarto.remainingPieces.slice();
+        selectedPiece = savedQuarto.selectedPiece;
+        chooser = savedQuarto.chooser;
+        startingChooser = savedQuarto.startingChooser;
+        matchInProgress = Boolean(savedQuarto.matchInProgress);
+        gameOver = Boolean(savedQuarto.gameOver);
+        scores[0] = Number(savedQuarto.scores?.[0]) || 0;
+        scores[1] = Number(savedQuarto.scores?.[1]) || 0;
+        winningLine = Array.isArray(savedQuarto.winningLine) ? savedQuarto.winningLine.slice() : [];
+        modeButton.textContent = t(onePlayer ? "q.one" : "q.two");
+        matchButton.textContent = t(matchModeIndex === 0 ? "q.single" : "q.alternating");
+        botLevelButton.textContent = onePlayer ? `Bot – ${BOT_LEVELS[botLevelIndex]}` : "2 Spieler lokal";
+        setStatus("q.savedPreview");
+        renderScores();
+        render();
+        winningLine.forEach(index => boardElement.children[index]?.classList.add("win"));
     }
+    function updateLanguage() {
+        window.AndisI18n.apply();
+        document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+        modeButton.textContent = t(onePlayer ? "q.one" : "q.two");
+        matchButton.textContent = t(matchModeIndex === 0 ? "q.single" : "q.alternating");
+        render();
+        winningLine.forEach(index => boardElement.children[index]?.classList.add("win"));
+        refreshStatus();
+        if (gameStarted && !gameOver) { startButton.textContent = t("q.cancel"); startButton.dataset.matchAbort = "true"; updateMobileGameAction("q.cancel"); }
+        else if (gameStarted && gameOver) { startButton.textContent = t(matchModeIndex === 0 ? "q.start" : "q.next"); startButton.dataset.matchAbort = "false"; updateMobileGameAction(matchModeIndex === 0 ? "q.new" : "q.nextMobile"); }
+    }
+    window.addEventListener("foundry:languagechange", updateLanguage);
+    updateLanguage();
 })();

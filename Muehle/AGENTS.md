@@ -33,6 +33,12 @@ Die aktuelle Variante erklärt Remis nach 50 vollständigen Zügen ohne Entnahme
 
 ## Prüfung bei Änderungen
 
+- Deutsch und Englisch verwenden `../Shared/i18n.js` und die gemeinsame
+  Sprachwahl. Spieltexte liegen unter `locales/`. Die Anleitungen
+  `Anleitung.html` und `Anleitung-en.html` sind synchron zu halten.
+- Der Sprachwechsel aktualisiert die Darstellung ohne Spielzustand und
+  Bot-Timer zu verändern. Abbruchbuttons verwenden `data-match-abort`.
+- Sprachtests: `../../Tests/Shared/muehle-i18n-regression.cjs`.
 - Aufbau, Zug, Flugphase und Entnahme einschließlich Speicherung während
   einer Folgeaktion sowie Timerabbruch prüfen.
 

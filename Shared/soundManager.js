@@ -64,15 +64,17 @@
         updateButton() {
             const button = document.getElementById("soundToggle");
             if (!button) return;
+            if (window.AndisQuickControls) { window.AndisQuickControls.refresh(); return; }
             button.textContent = this.muted ? "🔇" : "🔊";
             button.removeAttribute("aria-pressed");
-            button.setAttribute("aria-label", this.muted ? "Ton einschalten" : "Ton ausschalten");
+            button.setAttribute("aria-label", window.AndisI18n ? window.AndisI18n.t(this.muted ? "sound.enable" : "sound.disable") : this.muted ? "Ton einschalten" : "Ton ausschalten");
         }
     };
 
     // Der obere Soundhinweis ist nur eine Statusanzeige. Die Umschaltung
     // erfolgt ausschließlich im Einstellungsmenü.
     window.AndisSound.updateButton();
+    window.addEventListener("foundry:languagechange", () => window.AndisSound.updateButton());
 
     function updateScrolledHeader() {
         document.body.classList.toggle("is-scrolled", window.scrollY > 12);

@@ -501,3 +501,5 @@ body.is-fullscreen.game-active #board .piece {
     .piece-flip-in { animation-duration: 1ms; }
     .cell { transition: none; }
 }
+.game-othello .language-select { color: var(--text-main); background: #171d2b; border: 1px solid #495268; border-radius: 4px; padding: 2px 4px; font: inherit; }
+.game-othello .language-select:focus-visible { outline: 2px solid #90b8ff; outline-offset: 2px; }

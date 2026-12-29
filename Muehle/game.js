@@ -1,5 +1,6 @@
 (function () {
     "use strict";
+    const t = (key, values) => window.AndisI18n.t(key, values);
     const core = window.MuehleAICore;
     const boardEl = document.getElementById("board");
     const statusEl = document.getElementById("status");
@@ -139,12 +140,13 @@
         resumeSavedButton.hidden = !showResume;
         resumeSavedButton.setAttribute("aria-hidden", String(!showResume));
         startButton.parentElement.classList.toggle("has-resume", showResume);
+        startButton.dataset.matchAbort = String(gameStarted);
         startButton.textContent = gameStarted
-            ? "Spiel abbrechen"
+            ? t("mill.cancel")
             : finishedRound
-                ? "Neue Runde"
-                : state?.roundStatus ? "Neues Spiel"
-                : showResume ? "Neues Spiel" : "Jetzt spielen";
+                ? t("mill.next")
+                : state?.roundStatus ? t("mill.new")
+                : showResume ? t("mill.new") : t("mill.start");
         return showResume;
     }
 
@@ -152,7 +154,7 @@
 
     function playMoveSound() { window.AndisSound?.playSmallChipDrop?.(0.18); }
     function cancelBot() { if (botTimer !== null) { clearTimeout(botTimer); botTimer = null; } gameToken += 1; }
-    function phaseLabel(value = state) { return ({ placing: "Aufbauphase", "select-source": "Stein auswählen", "select-target": "Zielpunkt auswählen", flying: "Flugphase", "remove-opponent": "Stein entfernen", "round-ended": "Runde beendet", draw: "Remis" })[value?.phase] || "Aufbauphase"; }
+    function phaseLabel(value = state) { return t(({ placing: "mill.placing", "select-source": "mill.source", "select-target": "mill.target", flying: "mill.flying", "remove-opponent": "mill.remove", "round-ended": "mill.ended", draw: "mill.draw" })[value?.phase] || "mill.placing"); }
     function whitePlayerForRound(round = matchRound, match = matchSelect.value) {
         return match === "match" && round % 2 === 0 ? 2 : 1;
     }
@@ -160,10 +162,10 @@
         return player === whitePlayerForRound(round, match) ? "white" : "black";
     }
     function colorLabel(player, round = matchRound, match = matchSelect.value) {
-        return colorForPlayer(player, round, match) === "white" ? "Weiß" : "Schwarz";
+        return t(colorForPlayer(player, round, match) === "white" ? "mill.white" : "mill.black");
     }
     function participantName(player, computer = isComputer()) {
-        return player === 1 ? "Spieler 1" : computer ? "Bot" : "Spieler 2";
+        return player === 1 ? t("mill.player1") : computer ? "Bot" : t("mill.player2");
     }
     function playerName(player, round = matchRound, match = matchSelect.value) {
         return `${participantName(player)} (${colorLabel(player, round, match)})`;
@@ -172,7 +174,7 @@
         const roundHasEnded = Boolean(value && (value.winner || value.draw));
         return roundHasEnded && running ? Math.max(1, round - 1) : round;
     }
-    function updateSettings() { const computer = isComputer(); const adaptive = botTypeSelect.value === "adaptive"; const locked = gameStarted || savedGameBlocksSettings(); modeButton.textContent = computer ? "1 Spieler" : "2 Spieler"; matchButton.textContent = matchSelect.value === "match" ? "Abwechselnd" : "Einzelrunde"; botLevelButton.textContent = !computer ? "2 Spieler lokal" : `Bot – ${adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[botLevelSelect.value] || "Anfänger")}`; modeButton.disabled = locked; matchButton.disabled = locked; botLevelButton.disabled = locked || !computer; adaptiveButton.disabled = locked || !computer || !adaptive; [modeButton, matchButton, botLevelButton, adaptiveButton].forEach(button => button.classList.toggle("button-disabled", button.disabled)); adaptiveButton.textContent = adaptive ? ({ slow: "Langsam", normal: "Normal", fast: "Schnell" }[speedSelect.value] || "Normal") : "-"; updateAdaptiveBadge(); updateMatchScore(); }
+    function updateSettings() { const computer = isComputer(); const adaptive = botTypeSelect.value === "adaptive"; const locked = gameStarted || savedGameBlocksSettings(); modeButton.textContent = t(computer ? "mill.one" : "mill.two"); matchButton.textContent = t(matchSelect.value === "match" ? "mill.alternating" : "mill.single"); botLevelButton.textContent = !computer ? t("mill.local") : `Bot - ${t(adaptive ? "mill.adaptive" : ({ 1: "mill.beginner", 2: "mill.hobby", 3: "mill.club", 4: "mill.master" }[botLevelSelect.value] || "mill.beginner"))}`; modeButton.disabled = locked; matchButton.disabled = locked; botLevelButton.disabled = locked || !computer; adaptiveButton.disabled = locked || !computer || !adaptive; [modeButton, matchButton, botLevelButton, adaptiveButton].forEach(button => button.classList.toggle("button-disabled", button.disabled)); adaptiveButton.textContent = adaptive ? t(({ slow: "mill.slow", normal: "mill.normal", fast: "mill.fast" }[speedSelect.value] || "mill.normal")) : "-"; updateAdaptiveBadge(); updateMatchScore(); }
     function updateLabels(round = displayRoundForState(), match = matchSelect.value) {
         const playerOne = document.getElementById("scorePlayer1");
         const playerTwo = document.getElementById("scorePlayer2");
@@ -187,26 +189,28 @@
         playerTwo.classList.toggle("score-black", twoColor === "black");
         playerOne.setAttribute("aria-label", `${oneName}, ${colorLabel(1, round, match)}`);
         playerTwo.setAttribute("aria-label", `${twoName}, ${colorLabel(2, round, match)}`);
-        playerOne.title = `${oneName} spielt ${colorLabel(1, round, match)}`;
-        playerTwo.title = `${twoName} spielt ${colorLabel(2, round, match)}`;
+        playerOne.title = t("mill.plays", { name: oneName, color: colorLabel(1, round, match) });
+        playerTwo.title = t("mill.plays", { name: twoName, color: colorLabel(2, round, match) });
         document.getElementById("playerOneName").textContent = oneName;
         document.getElementById("playerTwoName").textContent = twoName;
         const matchLine = document.getElementById("matchLine");
-        matchLine.textContent = match === "match" ? `Abwechselnd · Runde ${round}` : "Einzelrunde";
-        matchLine.title = match === "match" ? `${oneName} (${colorLabel(1, round, match)}) · ${twoName} (${colorLabel(2, round, match)})` : "Einzelrunde";
+        matchLine.textContent = match === "match" ? t("mill.round", { round }) : t("mill.single");
+        matchLine.title = match === "match" ? `${oneName} (${colorLabel(1, round, match)}) · ${twoName} (${colorLabel(2, round, match)})` : t("mill.single");
         scoreboard?.classList.toggle("has-match", match === "match");
     }
     function updateMobileGameAction() {
         if (!mobileGameAction) return;
         if (gameStarted) {
-            mobileGameAction.textContent = "Spiel abbrechen";
+            mobileGameAction.textContent = t("mill.cancel");
+            mobileGameAction.dataset.matchAbort = "true";
             return;
         }
         const nextRoundPending = matchSelect.value === "match"
             && matchRunning
             && (state?.winner || state?.draw);
         const saved = pendingSavedState || MuehleStorage.load();
-        mobileGameAction.textContent = nextRoundPending || isFinishedSavedMatchRound(saved) ? "Neue Runde" : "Neues Spiel";
+        mobileGameAction.textContent = t(nextRoundPending || isFinishedSavedMatchRound(saved) ? "mill.next" : "mill.new");
+        mobileGameAction.dataset.matchAbort = "false";
     }
     function updateMatchScore() {
         const active = matchSelect.value === "match";
@@ -215,21 +219,21 @@
         document.querySelector(".game-side-panel .scoreboard")?.classList.toggle("has-match", active);
     }
     function statusText(value = state, round = displayRoundForState(value), match = matchSelect.value) {
-        if (!value) return "Spiel starten";
+        if (!value) return t("mill.startStatus");
         if (value.winner) {
             const winner = playerName(value.winner, round, match);
             return value.roundStatus && match === "match"
-                ? `${winner} gewinnt die Runde · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
-                : `${winner} gewinnt!`;
+                ? t("mill.winRound", { player: winner, one: matchWins[1], two: matchWins[2] })
+                : t("mill.win", { player: winner });
         }
         if (value.draw) {
             return value.roundStatus && match === "match"
-                ? `Remis · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
-                : `Remis - ${value.drawReason === "repetition" ? "Stellungswiederholung" : value.drawReason === "no-progress" ? "50 Vollzüge ohne Mühle" : "keine Entscheidung"}`;
+                ? t("mill.drawScore", { one: matchWins[1], two: matchWins[2] })
+                : t("mill.drawReason", { reason: t(value.drawReason === "repetition" ? "mill.repetition" : value.drawReason === "no-progress" ? "mill.noProgress" : "mill.noDecision") });
         }
-        return `${playerName(value.currentPlayer, round, match)} ist am Zug`;
+        return t("mill.turn", { player: playerName(value.currentPlayer, round, match) });
     }
-    function hintText(value = state, round = displayRoundForState(value), match = matchSelect.value) { if (!value) return "Wähle einen freien Punkt."; if (value.winner) return `Gewinner: ${playerName(value.winner, round, match)}`; if (value.draw) return "Die Partie ist unentschieden."; if (value.phase === "placing") return `${phaseLabel(value)}: Wähle einen freien Punkt.`; if (value.phase === "select-source" || value.phase === "flying") return `${phaseLabel(value)}: Wähle einen eigenen Stein.`; if (value.phase === "select-target") return `${phaseLabel(value)}: Wähle ein markiertes Ziel.`; if (value.phase === "remove-opponent") return `${phaseLabel(value)}: Entferne einen gegnerischen Stein.`; return phaseLabel(value); }
+    function hintText(value = state, round = displayRoundForState(value), match = matchSelect.value) { if (!value) return t("mill.chooseFree"); if (value.winner) return t("mill.winner", { player: playerName(value.winner, round, match) }); if (value.draw) return t("mill.drawHint"); const key = value.phase === "placing" ? "mill.chooseFree" : value.phase === "select-source" || value.phase === "flying" ? "mill.chooseOwn" : value.phase === "select-target" ? "mill.chooseTarget" : value.phase === "remove-opponent" ? "mill.removeOpponent" : null; return key ? t("mill.phaseHint", { phase: phaseLabel(value), hint: t(key) }) : phaseLabel(value); }
     function updateAdaptiveBadge() {
         const active = isComputer() && botTypeSelect.value === "adaptive";
         const skill = Number(window.MuehleAdaptiveBot?.getAdaptiveSkill?.() ?? 35);
@@ -246,7 +250,7 @@
         if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
 
         adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill));
-        adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`);
+        adaptiveStrengthTrack.setAttribute("aria-label", t("mill.strengthValue", { skill }));
         window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
         adaptiveStrengthValue.textContent = `${skill}%`;
     }
@@ -326,11 +330,11 @@
         boardWrapper.classList.toggle("is-locked", showBoardPreview);
         boardWrapper.classList.toggle("has-saved-preview", Boolean(savedPreview));
         boardWrapper.dataset.previewLabel = savedPreview
-            ? "Vorschau: gespeichertes Spiel"
-            : showBoardPreview ? "Vorschau - Spiel noch nicht gestartet" : "";
+            ? t("mill.previewSaved")
+            : showBoardPreview ? t("mill.previewNew") : "";
         boardWrapper.setAttribute("aria-label", savedPreview
-            ? "Gespeicherte Mühlestellung als gesperrte Vorschau"
-            : showBoardPreview ? "Mühlebrett-Vorschau, vor Spielstart gesperrt" : "Mühlebrett, aktive Partie");
+            ? t("mill.boardSaved")
+            : showBoardPreview ? t("mill.boardPreview") : t("mill.boardActive"));
         boardEl.tabIndex = keyboardEnabled ? 0 : -1;
         if (!keyboardEnabled) {
             boardEl.classList.remove("keyboard-active");
@@ -364,7 +368,7 @@
             }
             if (state?.selectedSource === point) button.classList.add("selected-source");
             if (keyboardMode && keyboardPoint === point) button.classList.add("keyboard-focus");
-            button.setAttribute("aria-label", `Punkt ${point + 1}${occupant ? `, ${playerName(occupant, displayRound, displayMatch)}` : ", frei"}`);
+            button.setAttribute("aria-label", `${t("mill.point", { number: point + 1 })}, ${occupant ? playerName(occupant, displayRound, displayMatch) : t("mill.free")}`);
             button.addEventListener("pointerdown", () => { keyboardMode = false; boardEl.classList.remove("keyboard-active"); });
             button.addEventListener("focus", () => { pointLayer.querySelectorAll(".keyboard-focus").forEach(element => element.classList.remove("keyboard-focus")); if (keyboardMode) { keyboardPoint = point; boardEl.classList.add("keyboard-active"); button.classList.add("keyboard-focus"); } });
             button.addEventListener("keydown", event => handleKeyboardPointKeydown(event, point));
@@ -382,11 +386,11 @@
         updateLabels(displayRound, displayMatch);
         if (savedPreview) {
             const endedSavedRound = displayMatch === "match" && (displayState.winner || displayState.draw) && displayState.roundStatus;
-            statusEl.textContent = endedSavedRound ? statusText(displayState, displayRound, displayMatch) : "Gespeichertes Spiel - Vorschau";
-            hintEl.textContent = `${displayState.board.filter(Boolean).length} Steine auf dem Brett · ${statusText(displayState, displayRound, displayMatch)}`;
+            statusEl.textContent = endedSavedRound ? statusText(displayState, displayRound, displayMatch) : t("mill.previewStatus");
+            hintEl.textContent = t("mill.stonesHint", { count: displayState.board.filter(Boolean).length, status: statusText(displayState, displayRound, displayMatch) });
         } else if (!gameStarted && !state) {
-            statusEl.textContent = "Startaufstellung - Vorschau";
-            hintEl.textContent = "Das Brett beginnt leer. Beide Seiten setzen abwechselnd neun Steine.";
+            statusEl.textContent = t("mill.initialPreview");
+            hintEl.textContent = t("mill.previewHint");
         } else {
             statusEl.textContent = statusText(state, displayRound, displayMatch);
             hintEl.textContent = hintText(state, displayRound, displayMatch);
@@ -399,12 +403,12 @@
     }
     function humanTurn() { return !isComputer() || state.currentPlayer === humanPlayer(); }
     function handlePoint(point) { if (!gameStarted || !state || !humanTurn()) return; let action = null; if (state.phase === "placing") action = { type: "place", point }; else if (state.phase === "select-source" || state.phase === "flying") action = { type: "select", point }; else if (state.phase === "select-target") action = { type: "move", from: state.selectedSource, to: point }; else if (state.phase === "remove-opponent") action = { type: "remove", point }; if (action) perform(action); }
-    function perform(action) { const before = state; const next = core.applyAction(state, action); if (!next) { statusEl.textContent = "Dieser Zug ist nicht möglich."; return; } state = next; if (isComputer() && before.currentPlayer === humanPlayer()) core.trackPlayerAction(window.muehlePlayerProfile, before, action, state, { deferSave: state.phase === core.PHASES.REMOVE }); playMoveSound(); render(); if (state.winner || state.draw) finishRound(); else if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
+    function perform(action) { const before = state; const next = core.applyAction(state, action); if (!next) { statusEl.textContent = t("mill.invalid"); return; } state = next; if (isComputer() && before.currentPlayer === humanPlayer()) core.trackPlayerAction(window.muehlePlayerProfile, before, action, state, { deferSave: state.phase === core.PHASES.REMOVE }); playMoveSound(); render(); if (state.winner || state.draw) finishRound(); else if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
     function chooseBotAction() { const level = botTypeSelect.value === "adaptive" ? null : Number(botLevelSelect.value); const action = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.chooseAction(state, botPlayer(), window.muehlePlayerProfile) : window.MuehleManualBot.chooseAction(state, botPlayer(), level); return action || core.getLegalActions(state)[0]; }
     function botAction(action = null) { if (!gameStarted || !state || state.winner || state.draw || !isComputer() || state.currentPlayer !== botPlayer()) return; perform(action || chooseBotAction()); }
     function scheduleBot() { cancelBot(); const token = gameToken; const scheduledState = state; const delay = botTypeSelect.value === "adaptive" ? window.MuehleAdaptiveBot.getThinkTime() : window.MuehleManualBot.getThinkTime(Number(botLevelSelect.value)); const budget = window.createBotThinkBudget(window.getBotMoveDelay(delay, state.moveNumber === 0)); const action = chooseBotAction(); botTimer = setTimeout(() => { botTimer = null; if (token !== gameToken || state !== scheduledState) return; botAction(action); }, budget.remaining()); }
-    function startRound() { const startPlayer = whitePlayerForRound(); savedInSetup = false; returningToSetup = false; newGameSetupActive = false; pendingSavedState = null; cancelBot(); state = core.createInitialState(startPlayer); gameStarted = true; matchRunning = matchSelect.value === "match" || matchRunning; roundResultRecorded = false; updateSettings(); document.body.classList.add("game-active"); if (mobilePrototype) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setupScreen.hidden = false; gameScreen.hidden = false; } render(); stabilizeMuehleGeometry(); startButton.textContent = "Spiel abbrechen"; window.MuehleAdaptiveBot?.beginRound?.({ enabled: isComputer() && botTypeSelect.value === "adaptive", adaptSpeed: speedSelect.value }); if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
-    function finishRound() { cancelBot(); gameStarted = false; state.roundStatus = state.draw ? "draw" : "ended"; if (isComputer() && botTypeSelect.value === "adaptive") window.MuehleAdaptiveBot.recordRoundResult(state.winner === 1 ? "playerWin" : state.winner === 2 ? "botWin" : "draw"); if (matchSelect.value === "match") { if (!roundResultRecorded && state.winner) matchWins[state.winner] += 1; roundResultRecorded = true; matchRound += 1; startButton.textContent = "Neue Runde"; statusEl.textContent += state.winner ? ` Matchstand ${matchWins[1]}:${matchWins[2]}.` : " Neue Runde."; } else { matchRunning = false; startButton.textContent = "Neues Spiel"; } updateSettings(); render(); saveCurrentGame(); }
+    function startRound() { const startPlayer = whitePlayerForRound(); savedInSetup = false; returningToSetup = false; newGameSetupActive = false; pendingSavedState = null; cancelBot(); state = core.createInitialState(startPlayer); gameStarted = true; matchRunning = matchSelect.value === "match" || matchRunning; roundResultRecorded = false; updateSettings(); document.body.classList.add("game-active"); if (mobilePrototype) { screens?.showGame?.(); fullscreen?.requestIfChosen?.(); } else { setupScreen.hidden = false; gameScreen.hidden = false; } render(); stabilizeMuehleGeometry(); startButton.textContent = t("mill.cancel"); window.MuehleAdaptiveBot?.beginRound?.({ enabled: isComputer() && botTypeSelect.value === "adaptive", adaptSpeed: speedSelect.value }); if (state.currentPlayer === botPlayer() && isComputer()) scheduleBot(); saveCurrentGame(); }
+    function finishRound() { cancelBot(); gameStarted = false; state.roundStatus = state.draw ? "draw" : "ended"; if (isComputer() && botTypeSelect.value === "adaptive") window.MuehleAdaptiveBot.recordRoundResult(state.winner === 1 ? "playerWin" : state.winner === 2 ? "botWin" : "draw"); if (matchSelect.value === "match") { if (!roundResultRecorded && state.winner) matchWins[state.winner] += 1; roundResultRecorded = true; matchRound += 1; startButton.textContent = t("mill.next"); } else { matchRunning = false; startButton.textContent = t("mill.new"); } updateSettings(); render(); saveCurrentGame(); }
     function abortGame() {
         cancelBot();
         savedInSetup = false;
@@ -419,7 +423,7 @@
         document.body.classList.remove("game-active");
         if (mobilePrototype) screens?.showSetup?.();
         else { setupScreen.hidden = false; gameScreen.hidden = false; }
-        startButton.textContent = "Jetzt spielen";
+        startButton.textContent = t("mill.start");
         updateSettings();
         render();
     }
@@ -472,7 +476,7 @@
         pendingSavedState = isResumableSavedState(MuehleStorage.load()) ? MuehleStorage.load() : null;
         if (mobilePrototype) screens?.showSetup?.();
         else { setupScreen.hidden = false; gameScreen.hidden = false; }
-        startButton.textContent = "Jetzt spielen";
+        startButton.textContent = t("mill.start");
         updateSettings();
         render();
         updateResumeAction();
@@ -481,11 +485,11 @@
     function saveAndReturnToSetup() {
         if (returningToSetup) return;
         if (!hasSavableGame()) { showSetupAfterSavedGame(); return; }
-        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("mill.saveFailed"), 3000); return; }
         cancelBot();
         savedInSetup = true;
         returningToSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("mill.saved"), 1000, () => {
             returningToSetup = false;
             showSetupAfterSavedGame();
         });
@@ -495,10 +499,10 @@
         if (leavingToMenu) return;
         if (savedInSetup) { leavingToMenu = true; window.location.href = "../index.html?menu=1"; return; }
         if (hasSavableGame()) {
-            if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+            if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("mill.saveFailed"), 3000); return; }
             leavingToMenu = true;
             cancelBot();
-            window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => { window.location.href = "../index.html?menu=1"; });
+            window.AndisSavedGameNotice?.show?.(t("mill.saved"), 1000, () => { window.location.href = "../index.html?menu=1"; });
             return;
         }
         leavingToMenu = true;
@@ -532,7 +536,7 @@
         document.body.classList.add("game-active");
         if (mobilePrototype) screens?.showGame?.();
         else { setupScreen.hidden = false; gameScreen.hidden = false; }
-        startButton.textContent = gameStarted ? "Spiel abbrechen" : (matchRunning ? "Neue Runde" : "Neues Spiel");
+        startButton.textContent = t(gameStarted ? "mill.cancel" : (matchRunning ? "mill.next" : "mill.new"));
         render();
         stabilizeMuehleGeometry();
         updateResumeAction();
@@ -606,16 +610,12 @@
     function saveOnPageExit() { if (hasSavableGame()) saveCurrentGame(); }
     window.addEventListener("beforeunload", saveOnPageExit);
     const savedMuehle = MuehleStorage.load();
-    const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
     if (isResumableSavedState(savedMuehle)) {
-        if (returnedFromGuide) restoreSavedGame(savedMuehle);
-        else {
-            pendingSavedState = savedMuehle;
-            applySavedSettings(savedMuehle);
-            updateSettings();
-            updateLabels();
-            render();
-        }
+        pendingSavedState = savedMuehle;
+        applySavedSettings(savedMuehle);
+        updateSettings();
+        updateLabels();
+        render();
     } else {
         pendingSavedState = null;
         updateSettings();
@@ -634,5 +634,14 @@
 
     window.addEventListener("pageshow", checkForSavedGame);
     window.addEventListener("storage", checkForSavedGame);
+    function updateLanguage() {
+        window.AndisI18n.apply();
+        document.title = t("mill.title");
+        document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+        updateSettings();
+        render();
+    }
+    window.addEventListener("foundry:languagechange", updateLanguage);
+    updateLanguage();
     window.MuehleGame = { getState: () => core.cloneState(state), startRound, reset: abortGame, cancelTimers: cancelBot };
 })();

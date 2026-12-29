@@ -1,4 +1,13 @@
 /* Eigenständiger Startseitenauftritt im Foundry-Stil. */
+.home-page .language-select {
+    color: #e5eaf2;
+    background: #171d2b;
+    border: 1px solid #495268;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font: inherit;
+}
+.home-page .language-select:focus-visible { outline: 2px solid #90b8ff; outline-offset: 2px; }
 .home-page {
     min-height: 100dvh;
     justify-content: flex-start !important;
@@ -246,4 +255,24 @@
 
 @media (prefers-reduced-motion: reduce) {
     .home-page .menu-item, .home-page .menu-item-arrow, .home-page #settingsToggle { animation: none; transition: none; }
+}
+
+/* Die beiden Anzeigen bleiben gemeinsam mittig am oberen Rand. */
+.home-page #settingsToggle {
+    position: fixed;
+    top: 18px;
+    left: calc(50% - 39px);
+    right: auto;
+}
+.home-page #soundToggle {
+    position: fixed;
+    top: 18px;
+    left: calc(50% + 5px);
+    right: auto;
+    width: 34px;
+    height: 40px;
+}
+@media (max-width: 700px) {
+    .home-page #settingsToggle { top: 12px; left: calc(50% - 35px); }
+    .home-page #soundToggle { top: 12px; left: calc(50% + 5px); height: 36px; }
 }

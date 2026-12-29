@@ -1,5 +1,6 @@
 (function () {
     "use strict";
+    const t = (key, values) => window.AndisI18n.t(key, values);
     const Core = window.AbaloneAICore;
     const BOT_PREVIEW_DURATION_MS = 1300;
     // Audio bekommt nach einem menschlichen Zug Zeit zum Anlaufen, bevor
@@ -128,7 +129,7 @@
         return blackParticipant(displayMatchMode, displayRound) === participant ? "black" : "white";
     }
     function participantForColor(color) { return color === "black" ? blackParticipant() : 3 - blackParticipant(); }
-    function colorLabel(color) { return color === "black" ? "Schwarz" : "Weiß"; }
+    function colorLabel(color) { return t(color === "black" ? "ab.black" : "ab.white"); }
     function remainingMarbles(color, displayState = state) {
         return 14 - displayState.pushed[color === "black" ? "white" : "black"];
     }
@@ -139,8 +140,8 @@
         const remaining = remainingMarbles(color, displayState);
         element.classList.toggle("score-black", color === "black");
         element.classList.toggle("score-white", color === "white");
-        element.setAttribute("aria-label", `${name}, ${colorName}, ${remaining} Kugeln übrig`);
-        element.title = `${name} spielt ${colorName}; ${remaining} Kugeln übrig`;
+        element.setAttribute("aria-label", t("ab.scoreLabel", { name, color: colorName, count: remaining }));
+        element.title = t("ab.scoreTitle", { name, color: colorName, count: remaining });
         label.textContent = name;
         count.textContent = String(remaining);
         return `${name} ${colorName} ${remaining}`;
@@ -148,11 +149,11 @@
     function isBotTurn() { return playerMode === "bot" && state.turn === colorForParticipant(2); }
     function isHumanTurn() { return playerMode !== "bot" || state.turn === colorForParticipant(1); }
     function botLabel(level = botLevel) {
-        return ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" })[level] || "Anfänger";
+        return t(({ 1: "ab.beginner", 2: "ab.hobby", 3: "ab.club", 4: "ab.master" })[level] || "ab.beginner");
     }
-    function activeBotName() { return botType === "adaptive" ? "Adaptiver Bot" : botLabel(); }
+    function activeBotName() { return botType === "adaptive" ? t("ab.botAdaptive") : botLabel(); }
     function activeBotThinkingName() {
-        return botType === "adaptive" ? "Der adaptive Bot" : `Der ${botLabel()}-Bot`;
+        return activeBotName();
     }
     function isAdaptiveBot() { return playerMode === "bot" && botType === "adaptive"; }
     function savedGameBlocksSettings() {
@@ -175,12 +176,12 @@
         adaptivePanel.classList.toggle("active", active);
         adaptivePanel.setAttribute("aria-hidden", String(!active));
         if (adaptiveStrengthIntroPending && gameScreenVisible) adaptiveStrengthIntroPending = false;
-        adaptiveStrengthTrack.setAttribute("aria-label", "Adaptive Spielstärke");
+        adaptiveStrengthTrack.setAttribute("aria-label", t("ab.strength"));
         adaptiveStrengthTrack.setAttribute("aria-valuenow", String(ui.skill));
         window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, ui.skill, shouldAnimateStrength);
         adaptiveStrengthValue.textContent = ui.skill + "%";
-        adaptiveSpeedButton.textContent = active ? ui.speedLabel : "-";
-        adaptiveSpeedButton.title = active ? "Anpassungsgeschwindigkeit wechseln" : "Nur beim adaptiven Bot verfügbar";
+        adaptiveSpeedButton.textContent = active ? t(({ slow: "ab.slow", normal: "ab.normal", fast: "ab.fast" })[ui.speed]) : "-";
+        adaptiveSpeedButton.title = t(active ? "ab.speedChange" : "ab.speedUnavailable");
         adaptiveSpeedButton.disabled = !active || savedGameBlocksSettings() || (gameActive && !(state.winner || state.draw));
     }
     window.updateAbaloneAdaptiveStrengthUI = updateAdaptiveUI;
@@ -188,23 +189,20 @@
     function updateSetupControls() {
         const gameEnded = Boolean(state.winner || state.draw);
         const setupLocked = (gameActive && !gameEnded) || savedGameBlocksSettings();
-        modeButton.textContent = playerMode === "bot" ? "1 Spieler" : "2 Spieler";
+        modeButton.textContent = t(playerMode === "bot" ? "ab.onePlayer" : "ab.twoPlayers");
         modeButton.disabled = setupLocked;
-        matchButton.textContent = matchMode === "alternating" ? "Abwechselnd" : "Einzelrunde";
+        matchButton.textContent = t(matchMode === "alternating" ? "ab.alternating" : "ab.single");
         matchButton.disabled = setupLocked;
-        botLevelButton.textContent = playerMode !== "bot" ? "2 Spieler lokal" : `Bot – ${botType === "adaptive" ? "Adaptiv" : botLabel()}`;
+        botLevelButton.textContent = playerMode !== "bot" ? t("ab.twoLocal") : `Bot - ${botType === "adaptive" ? t("ab.adaptive") : botLabel()}`;
         botLevelButton.title = botLevelButton.textContent;
         botLevelButton.disabled = setupLocked || playerMode !== "bot";
-        mobileBackButton.textContent = gameEnded && matchMode === "single" ? "Einstellungen" : "Zurück";
+        mobileBackButton.textContent = t(gameEnded && matchMode === "single" ? "settings.title" : "ab.back");
         startButton.disabled = false;
         startButton.title = "";
         updateAdaptiveUI();
     }
 
-    const directionNames = new Map([
-        ["1,0", "rechts"], ["-1,0", "links"], ["0,1", "rechts unten"],
-        ["0,-1", "links oben"], ["1,-1", "rechts oben"], ["-1,1", "links unten"]
-    ]);
+    const directionNames = new Map([["1,0", "ab.right"], ["-1,0", "ab.left"], ["0,1", "ab.downRight"], ["0,-1", "ab.upLeft"], ["1,-1", "ab.upRight"], ["-1,1", "ab.downLeft"]]);
     const directionArrows = new Map([
         ["1,0", "\u2192"], ["-1,0", "\u2190"], ["0,1", "\u2198"],
         ["0,-1", "\u2196"], ["1,-1", "\u2197"], ["-1,1", "\u2199"]
@@ -212,7 +210,7 @@
 
     function cellName(value) {
         const [q, r] = value.split(",").map(Number);
-        return `Feld ${q + 5}, ${r + 5}`;
+        return t("ab.cell", { q: q + 5, r: r + 5 });
     }
     function buildMoveHints() {
         const entries = selected.length ? Core.listMoves(state, selected) : [];
@@ -387,7 +385,7 @@
         if (saved) saveFailureShown = false;
         else if (!saveFailureShown) {
             saveFailureShown = true;
-            window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000);
+            window.AndisSavedGameNotice?.show?.(t("ab.saveFailed"), 3000);
         }
         return saved;
     }
@@ -407,20 +405,22 @@
         const showResume = Boolean(!gameActive && candidate && !newGameSetupActive && !finishedRound);
         if (resumeSavedButton) resumeSavedButton.hidden = !showResume;
         const gameEnded = Boolean(state.winner || state.draw);
+        startButton.dataset.matchAbort = String(gameActive && !gameEnded);
+        cancelButton.dataset.matchAbort = String(gameActive && !gameEnded);
         startButton.textContent = gameActive && !gameEnded
-            ? "Spiel abbrechen"
+            ? t("ab.cancel")
             : finishedRound
-                ? "Neue Runde"
+                ? t("ab.newRound")
                 : gameEnded
-                ? "Neues Spiel"
-                : showResume ? "Neues Spiel" : "Jetzt spielen";
+                ? t("ab.newGame")
+                : showResume ? t("ab.newGame") : t("ab.start");
     }
 
 
 
-    function render() {
-        if (hasSavableGame()) saveCurrentGame();
-        else if (gameActive && (state.winner || state.draw)) window.AbaloneStorage?.clear?.();
+    function render({ languageOnly = false } = {}) {
+        if (!languageOnly && hasSavableGame()) saveCurrentGame();
+        else if (!languageOnly && gameActive && (state.winner || state.draw)) window.AbaloneStorage?.clear?.();
         const gameEnded = Boolean(state.winner || state.draw);
         const savedPreview = newGameSetupActive ? null : pendingSavedGame
             ? { value: pendingSavedGame }
@@ -466,17 +466,21 @@
             button.dataset.cell = id;
             button.setAttribute("role", "gridcell");
             button.tabIndex = -1;
-            const directionLabel = target ? directionNames.get(target.directionKey) : "";
-            button.setAttribute("aria-label", `${cellName(id)}${owner ? `, ${owner === "black" ? "schwarze" : "weiße"} Kugel` : ", frei"}${target ? `, mögliches Zugziel nach ${directionLabel}` : isPreview ? ", Teil der Zugvorschau" : ""}${isEjected ? ", gegnerische Kugel würde hinausgedrängt" : ""}`);
+            const directionLabel = target ? t(directionNames.get(target.directionKey)) : "";
+            const descriptions = [cellName(id), t(owner ? owner === "black" ? "ab.blackMarble" : "ab.whiteMarble" : "ab.free")];
+            if (target) descriptions.push(t("ab.target", { direction: directionLabel }));
+            else if (isPreview) descriptions.push(t("ab.previewPart"));
+            if (isEjected) descriptions.push(t("ab.ejected"));
+            button.setAttribute("aria-label", descriptions.join(", "));
             button.setAttribute("aria-pressed", String(selected.includes(id)));
-            if (previewFrom.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, Bot bewegt diese Kugel`);
-            if (previewTo.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, Bot-Zielposition`);
-            if (previewPushed.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, wird vom Bot mitgeschoben`);
-            if (id === previewEjected) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, wird vom Brett geschoben`);
+            if (previewFrom.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("ab.botSource")}`);
+            if (previewTo.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("ab.botTarget")}`);
+            if (previewPushed.has(id)) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("ab.botPush")}`);
+            if (id === previewEjected) button.setAttribute("aria-label", `${button.getAttribute("aria-label")}, ${t("ab.botEject")}`);
             if (target) {
                 button.dataset.moveArrow = directionArrows.get(target.directionKey);
                 button.dataset.targetOccupied = String(owner !== null && owner !== boardDisplayState.turn);
-                button.title = `Zug nach ${directionLabel} ausführen`;
+                button.title = t("ab.moveTo", { direction: directionLabel });
             }
             button.disabled = !humanTurn || !gameActive || !(owner === state.turn || target);
             button.addEventListener("click", () => activate(id));
@@ -489,15 +493,15 @@
         const roundEnded = Boolean(gameEnded);
         boardShell.classList.toggle("is-locked", !gameActive);
         boardShell.classList.toggle("has-saved-preview", Boolean(savedPreviewState));
-        boardShell.dataset.previewLabel = savedPreviewState ? "Vorschau: gespeichertes Spiel" : "Vorschau - Spiel noch nicht gestartet";
+        boardShell.dataset.previewLabel = t(savedPreviewState ? "ab.previewSaved" : "ab.previewNew");
         boardShell.classList.toggle("game-over", roundEnded);
         boardShell.classList.toggle("winner-black", roundEnded && state.winner === "black");
         boardShell.classList.toggle("winner-white", roundEnded && state.winner === "white");
         boardShell.setAttribute("aria-label", !gameActive
-            ? savedPreviewState ? "Gespeicherte Spielstellung als gesperrte Vorschau" : "Spielbrett-Vorschau, vor Spielstart gesperrt"
+            ? t(savedPreviewState ? "ab.savedBoard" : "ab.previewBoard")
             : gameEnded
-                ? (state.draw ? "Abalone-Runde beendet. Remis vereinbart." : `${matchMode === "alternating" ? "Abalone-Runde beendet" : "Abalone-Spiel beendet"}. ${state.winner === "black" ? "Schwarz" : "Weiß"} gewinnt.`)
-            : "Abalone-Spielbrett, aktiv");
+                ? (state.draw ? t("ab.roundDraw") : `${t(matchMode === "alternating" ? "ab.roundEnd" : "ab.gameEnd")}. ${t("ab.winnerShort", { color: colorLabel(state.winner) })}`)
+            : t("ab.activeBoard"));
         gameScreen.classList.toggle("is-inactive", !gameActive);
         updateResumeAction();
         updateSetupControls();
@@ -515,10 +519,10 @@
         document.querySelector(".scoreboard").classList.toggle("has-match", displayMatchMode === "alternating");
         matchWinsElement.textContent = `${displayMatchWins[1]} : ${displayMatchWins[2]}`;
         matchWinsElement.setAttribute("aria-label", `${participantName(1, displayPlayerMode)} ${displayMatchWins[1]}, ${participantName(2, displayPlayerMode)} ${displayMatchWins[2]}`);
-        matchLine.textContent = displayMatchMode === "alternating" ? `Abwechselnd \u00b7 Runde ${displayRound}` : "Einzelrunde";
+        matchLine.textContent = displayMatchMode === "alternating" ? t("ab.matchRound", { round: displayRound }) : t("ab.single");
         matchLine.title = displayMatchMode === "alternating"
-            ? `${participantName(1, displayPlayerMode)} (${colorLabel(colorForParticipant(1, displayMatchMode, displayRound))}) : ${participantName(2, displayPlayerMode)} (${colorLabel(colorForParticipant(2, displayMatchMode, displayRound))}) \u00b7 Matchstand ${displayMatchWins[1]} : ${displayMatchWins[2]}`
-            : "Einzelrunde";
+            ? `${participantName(1, displayPlayerMode)} (${colorLabel(colorForParticipant(1, displayMatchMode, displayRound))}) : ${participantName(2, displayPlayerMode)} (${colorLabel(colorForParticipant(2, displayMatchMode, displayRound))}) · ${t("ab.matchScore", { one: displayMatchWins[1], two: displayMatchWins[2] })}`
+            : t("ab.single");
         captureSlots.forEach((slot) => {
             const marbles = boardDisplayState.captured?.[slot.dataset.edge] || [];
             const capturedPieces = marbles.map((color) => {
@@ -529,28 +533,31 @@
             });
             slot.replaceChildren(...capturedPieces);
         });
-        board.setAttribute("aria-label", gameEnded ? (state.draw ? "Abalone-Spielbrett. Partie durch vereinbartes Remis beendet." : `Abalone-Spielbrett. ${participantName(participantForColor(state.winner))} (${colorLabel(state.winner)}) hat gewonnen${state.winReason === "blocked" ? ", weil der Gegner keine legalen Züge hatte." : ". Sechs Kugeln wurden hinausgedrängt."}`) : `Abalone-Spielbrett. ${participantName(participantForColor(state.turn))} (${colorLabel(state.turn)}) ist am Zug.${hints.entries.length ? ` ${hints.entries.length} mögliche Züge sind markiert.` : ""}`);
+        const reason = t(state.winReason === "blocked" ? "ab.blocked" : "ab.six");
+        const turnInfo = { player: participantName(participantForColor(state.turn)), color: colorLabel(state.turn) };
+        board.setAttribute("aria-label", gameEnded
+            ? state.draw ? t("ab.boardDraw") : t("ab.boardWinner", { player: participantName(participantForColor(state.winner)), color: colorLabel(state.winner), reason })
+            : `${t("ab.boardTurn", turnInfo)}${hints.entries.length ? ` ${t("ab.boardHints", { count: hints.entries.length })}` : ""}`);
         if (!gameActive && savedPreviewState && (savedPreviewState.winner || savedPreviewState.draw)
             && displayMatchMode === "alternating" && savedPreview.value.matchRunning) {
             const winnerParticipant = savedPreviewState.winner
                 ? [1, 2].find(participant => colorForParticipant(participant, displayMatchMode, displayRound) === savedPreviewState.winner)
                 : null;
             const result = savedPreviewState.draw
-                ? "Remis"
-                : `${participantName(winnerParticipant, displayPlayerMode)} gewinnt die Runde`;
-            status.textContent = `${result} · Runde ${displayRound} · Matchstand ${displayMatchWins[1]} : ${displayMatchWins[2]}`;
+                ? t("ab.draw")
+                : t("ab.roundWinner", { player: participantName(winnerParticipant, displayPlayerMode) });
+            status.textContent = `${result} · ${t("ab.matchRound", { round: displayRound })} · ${t("ab.matchScore", { one: displayMatchWins[1], two: displayMatchWins[2] })}`;
         } else if (!gameActive) status.textContent = savedPreviewState
-            ? "Gespeichertes Spiel - Vorschau"
-            : "Vorschau - Einstellungen pr\u00fcfen und Jetzt spielen w\u00e4hlen.";
-        else if (state.draw) status.textContent = `Remis – die vereinbarte Zugwiederholung wurde angenommen.${matchMode === "alternating" ? ` Runde ${matchRound} · Matchstand ${matchWins[1]} : ${matchWins[2]}` : ""}`;
-        else if (state.winner) status.textContent = `${participantName(participantForColor(state.winner))} gewinnt${matchMode === "alternating" ? ` Runde ${matchRound} · Matchstand ${matchWins[1]} : ${matchWins[2]}` : ""}! ${state.winReason === "blocked" ? "Der Gegner hatte keinen legalen Zug." : "Sechs Kugeln wurden hinausgedrängt."}`;
-        else if (pendingDrawOffer) status.textContent = `${participantName(participantForColor(pendingDrawOffer.offerer))} bietet Remis durch Zugwiederholung an. Die passende Rücknahme nimmt an; ein anderer Zug lehnt ab.`;
+            ? t("ab.savedPreview") : t("ab.newPreview");
+        else if (state.draw) status.textContent = `${t("ab.drawAccepted")}${matchMode === "alternating" ? ` ${t("ab.matchRound", { round: matchRound })} · ${t("ab.matchScore", { one: matchWins[1], two: matchWins[2] })}` : ""}`;
+        else if (state.winner) status.textContent = `${t("ab.winner", { player: participantName(participantForColor(state.winner)), reason })}${matchMode === "alternating" ? ` ${t("ab.matchRound", { round: matchRound })} · ${t("ab.matchScore", { one: matchWins[1], two: matchWins[2] })}` : ""}`;
+        else if (pendingDrawOffer) status.textContent = t("ab.drawOffer", { player: participantName(participantForColor(pendingDrawOffer.offerer)) });
         else if (isBotTurn()) status.textContent = botThinking
-            ? `${activeBotThinkingName()} denkt nach … (${colorLabel(state.turn)})`
-            : `${participantName(2)} (${colorLabel(state.turn)}) ist am Zug.`;
-        else status.textContent = `${participantName(participantForColor(state.turn))} (${colorLabel(state.turn)}) ist am Zug${selected.length ? ` · ${selected.length} Kugel${selected.length > 1 ? "n" : ""} ausgewählt · ${hints.entries.length ? "Markiertes Zielfeld anklicken" : "Kein legaler Zug möglich"}` : " · Kugel(n) wählen"}`;
+            ? t("ab.botThinking", { bot: activeBotThinkingName(), color: colorLabel(state.turn) })
+            : t("ab.turn", { player: participantName(2), color: colorLabel(state.turn) });
+        else status.textContent = `${t("ab.turn", turnInfo)} · ${selected.length ? `${t(selected.length === 1 ? "ab.selectedOne" : "ab.selectedMany", { count: selected.length })} · ${t(hints.entries.length ? "ab.chooseTarget" : "ab.noMove")}` : t("ab.select")}`;
         if (isBotTurn() && botPreview) {
-            status.textContent = `${activeBotName()} spielt vor: ${botPreview.move.from.length} Kugel${botPreview.move.from.length === 1 ? "" : "n"} nach ${directionNames.get(botPreview.directionKey)}.`;
+            status.textContent = t(botPreview.move.from.length === 1 ? "ab.botPreviewOne" : "ab.botPreviewMany", { bot: activeBotName(), count: botPreview.move.from.length, direction: t(directionNames.get(botPreview.directionKey)) });
         }
     }
 
@@ -586,7 +593,7 @@
     }
 
     function participantName(participant, displayPlayerMode = playerMode) {
-        return participant === 2 && displayPlayerMode === "bot" ? "Bot" : `Spieler ${participant}`;
+        return participant === 2 && displayPlayerMode === "bot" ? t("ab.bot") : t("ab.player", { number: participant });
     }
 
     function adjudicateBlockedPosition() {
@@ -906,12 +913,12 @@
             return;
         }
         if (writeSavedGame() !== true) {
-            window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000);
+            window.AndisSavedGameNotice?.show?.(t("ab.saveFailed"), 3000);
             return;
         }
         cancelBotTurn();
         returningToSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+            window.AndisSavedGameNotice?.show?.(t("storage.saved"), 1000, () => {
             returningToSetup = false;
             showSetupAfterSavedGame();
         });
@@ -921,12 +928,12 @@
         window.AndisSound?.playUiClick?.(0.22);
         if (hasSavableGame()) {
             if (writeSavedGame() !== true) {
-                window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000);
+                window.AndisSavedGameNotice?.show?.(t("ab.saveFailed"), 3000);
                 return;
             }
             leavingToMenu = true;
             cancelBotTurn();
-            window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, navigateToMenu);
+            window.AndisSavedGameNotice?.show?.(t("storage.saved"), 1000, navigateToMenu);
             return;
         }
         leavingToMenu = true;
@@ -972,6 +979,11 @@
     });
 
     window.AndisBoardLayout?.bindBoardLayout?.({ element: boardShell, update: () => {} });
+    function updateGuideLink() {
+        document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+    }
+    window.addEventListener("foundry:languagechange", () => { updateGuideLink(); render({ languageOnly: true }); });
+    updateGuideLink();
     render();
     window.addEventListener("beforeunload", saveOnPageExit);
     window.addEventListener("pagehide", saveOnPageExit);

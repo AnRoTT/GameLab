@@ -1,6 +1,7 @@
 // --- Konfiguration ---------------------------------------------------------
 
 const ROWS = 6;
+const t = (key, values) => window.AndisI18n.t(key, values);
 const COLS = 7;
 const connectFourAICore = window.ConnectFourAICore;
 const connectFourPlayerProfile = window.connectFourPlayerProfile
@@ -38,6 +39,7 @@ let pendingSavedState = null;
 let leavingToMenu = false;
 let savedInSetup = false;
 let returningToSetup = false;
+let statusMessageKey = null;
 
 // Einstellungen
 // --- DOM -------------------------------------------------------------------
@@ -216,8 +218,8 @@ function setPreviewSurface(saved = null) {
     const hasSavedPreview = isValidSavedState(saved);
     boardWrapper.classList.toggle("is-locked", true);
     boardWrapper.dataset.previewLabel = hasSavedPreview
-        ? "Vorschau: gespeichertes Spiel"
-        : "Vorschau: Spiel noch nicht gestartet";
+        ? t("cf.previewSaved")
+        : t("cf.previewNew");
     boardEl.classList.add("disabled");
     boardEl.setAttribute("aria-disabled", "true");
     boardEl.tabIndex = -1;
@@ -238,8 +240,8 @@ function showSavedPreview(saved) {
     gameOver = Boolean(saved.gameOver);
     matchActive = Boolean(saved.matchActive);
     roundResultProcessed = Boolean(saved.roundResultProcessed);
-    modeButton.textContent = MODE_OPTIONS[modeIndex];
-    matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+    modeButton.textContent = t(modeIndex === 0 ? "cf.twoPlayers" : "cf.onePlayer");
+    matchButton.textContent = t(matchModeIndex === 0 ? "cf.single" : "cf.alternating");
     updateBotButtonState();
     initBoard();
     board = saved.board.map(row => row.slice());
@@ -250,7 +252,9 @@ function showSavedPreview(saved) {
     updateScoreUI();
     updateUIStatus();
     setMatchInProgressLocked(true);
-    resetGameButton.textContent = "Neues Spiel";
+    resetGameButton.textContent = t("cf.newGame");
+    resetGameButton.dataset.i18nAction = "cf.newGame";
+    resetGameButton.dataset.matchAbort = "false";
     setupScreen.classList.add("has-saved-game");
     return true;
 }
@@ -272,7 +276,7 @@ function updateBotButtonState() {
     settingsBotLevelButton.disabled = modeIndex === 0 || matchActive;
     settingsBotLevelButton.classList.toggle("button-disabled", settingsBotLevelButton.disabled);
     settingsBotLevelButton.textContent = modeIndex === 0
-        ? "2 Spieler lokal" : `Bot – ${BOT_LEVELS[botLevelIndex]}`;
+        ? t("cf.twoLocal") : `Bot - ${t(["cf.beginner", "cf.hobby", "cf.club", "cf.master", "cf.adaptive"][botLevelIndex])}`;
     updateAdaptSpeedButtonState();
     updateAdaptiveStrengthUI();
 }
@@ -282,7 +286,7 @@ function updateAdaptSpeedButtonState() {
     window.currentAdaptSpeedFactor = ADAPT_SPEED_FACTORS[adaptSpeedIndex];
     settingsAdaptSpeedButton.disabled = !isAdaptive || matchActive;
     settingsAdaptSpeedButton.classList.toggle("button-disabled", settingsAdaptSpeedButton.disabled);
-    settingsAdaptSpeedButton.textContent = isAdaptive ? ADAPT_SPEED_OPTIONS[adaptSpeedIndex] : "—";
+    settingsAdaptSpeedButton.textContent = isAdaptive ? t(["cf.slow", "cf.normal", "cf.fast"][adaptSpeedIndex]) : "-";
     updateAdaptiveStrengthUI();
 }
 
@@ -302,24 +306,28 @@ function syncMobileGameActions() {
 
     if (!gameOver) {
         mobileGameAction.hidden = false;
-        mobileGameAction.textContent = "Spiel abbrechen";
+        mobileGameAction.textContent = t("cf.abort");
+        mobileGameAction.dataset.matchAbort = "true";
         return;
     }
 
     const nextRoundPending = matchModeIndex > 0 && matchActive;
     mobileGameAction.hidden = false;
-    mobileGameAction.textContent = nextRoundPending ? "Neue Runde" : "Neues Spiel";
+    mobileGameAction.textContent = t(nextRoundPending ? "cf.newRound" : "cf.newGame");
+    mobileGameAction.dataset.matchAbort = "false";
 }
 
 function setResetButtonForRound(isRoundActive, isRoundFinished = false) {
     resetButtonIndex = isRoundActive ? 1 : 0;
+    let actionKey;
     if (isRoundActive && matchModeIndex > 0) {
-        settingsResetGameButton.textContent = isRoundFinished ? "Nächste Runde" : ACTIVE_RESET_BUTTON_TEXT;
+        actionKey = isRoundFinished ? "cf.nextRound" : "cf.endMatch";
     } else {
-        settingsResetGameButton.textContent = isRoundActive
-            ? "Spiel abbrechen"
-            : isRoundFinished ? "Neues Spiel" : "Jetzt spielen";
+        actionKey = isRoundActive ? "cf.abort" : isRoundFinished ? "cf.newGame" : "cf.start";
     }
+    settingsResetGameButton.textContent = t(actionKey);
+    settingsResetGameButton.dataset.i18nAction = actionKey;
+    settingsResetGameButton.dataset.matchAbort = String(isRoundActive && !isRoundFinished);
     syncMobileGameActions();
 }
 
@@ -353,7 +361,7 @@ settingsModeButton.addEventListener("click", () => {
     if (settingsModeButton.disabled || matchActive) return;
     window.AndisSound?.playUiClick?.(0.22);
     modeIndex = (modeIndex + 1) % MODE_OPTIONS.length;
-    settingsModeButton.textContent = MODE_OPTIONS[modeIndex];
+    settingsModeButton.textContent = t(modeIndex === 0 ? "cf.twoPlayers" : "cf.onePlayer");
     updateBotButtonState();
     updateUIStatus();
 });
@@ -362,7 +370,7 @@ settingsMatchButton.addEventListener("click", () => {
     if (settingsMatchButton.disabled || matchActive) return;
     window.AndisSound?.playUiClick?.(0.22);
     matchModeIndex = (matchModeIndex + 1) % MATCH_OPTIONS.length;
-    settingsMatchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+    settingsMatchButton.textContent = t(matchModeIndex === 0 ? "cf.single" : "cf.alternating");
     updateUIStatus();
     matchScoreEl.hidden = matchModeIndex === 0;
 });
@@ -394,7 +402,9 @@ settingsResetGameButton.addEventListener("click", () => {
         roundResultProcessed = false;
         resetMatchOnly();
         setPreviewSurface();
-        resetGameButton.textContent = "Jetzt spielen";
+        resetGameButton.textContent = t("cf.start");
+        resetGameButton.dataset.i18nAction = "cf.start";
+        resetGameButton.dataset.matchAbort = "false";
         updateResumeAction();
         updateBotButtonState();
         moveStartButtonToCenter(previousRect);
@@ -627,43 +637,44 @@ function updateScoreUI() {
 }
 
 function playerName(player) {
-    return player === PLAYER_RED ? "Rot" : "Gelb";
+    return t(player === PLAYER_RED ? "cf.red" : "cf.yellow");
 }
 
-function updateUIStatus(message, keepLine2 = false) {
+function updateUIStatus(message, keepLine2 = false, preserveMessage = false) {
+    if (!preserveMessage) statusMessageKey = message || null;
     matchScoreEl.hidden = matchModeIndex === 0;
     matchLineEl.textContent = matchModeIndex === 0
-        ? "Einzelrunde"
-        : "Abwechselnd";
+        ? t("cf.single")
+        : t("cf.alternating");
     scoreboardEl.classList.toggle("has-match", matchModeIndex !== 0);
     // A completed round owns the status line. No later refresh may make it
     // look like the next turn has already started.
     if (gameOver || roundResultProcessed) {
         const winner = connectFourAICore.findWinner(board)?.player;
         statusLine1El.textContent = winner
-            ? `${playerName(winner)} gewinnt die Runde.`
-            : "Unentschieden.";
+            ? t("cf.winner", { player: playerName(winner) })
+            : t("cf.draw");
         updateAdaptiveStrengthUI();
         return;
     }
 
     if (!matchActive) {
-        statusLine1El.textContent = message || "Einstellungen wählen und 'Jetzt spielen' klicken";
+        statusLine1El.textContent = t(statusMessageKey || "cf.setup");
         updateAdaptiveStrengthUI();
         return;
     }
 
     // Fall 1: Es kommt eine Sonder-Nachricht wie "Gelb denkt..."
-    if (message) {
-        statusLine1El.textContent = message;
+    if (statusMessageKey) {
+        statusLine1El.textContent = t(statusMessageKey);
         updateAdaptiveStrengthUI();
         return;
     }
 
     // Normaler Spielbetrieb - ZEILE 1
-    const modeText = MODE_OPTIONS[modeIndex];
-    const matchText = MATCH_OPTIONS[matchModeIndex];
-    statusLine1El.textContent = `Am Zug: ${playerName(currentPlayer)} · Modus: ${modeText} · ${matchText}`;
+    const modeText = t(modeIndex === 0 ? "cf.twoPlayers" : "cf.onePlayer");
+    const matchText = t(matchModeIndex === 0 ? "cf.single" : "cf.alternating");
+    statusLine1El.textContent = t("cf.turn", { player: playerName(currentPlayer), mode: modeText, match: matchText });
     updateAdaptiveStrengthUI();
 }
 
@@ -702,7 +713,7 @@ function startNewRound() {
 
     currentPlayer = startingPlayer;
 
-    updateUIStatus("Runde gestartet.");
+    updateUIStatus("cf.started");
     setMatchInProgressLocked(true);
     setResetButtonForRound(true);
     saveCurrentGame();
@@ -756,8 +767,8 @@ function restoreSavedGame(saved) {
     roundResultProcessed = Boolean(saved.roundResultProcessed);
     resetButtonIndex = Number(saved.resetButtonIndex) || 0;
     keyboardColumn = Math.max(0, Math.min(COLS - 1, Number(saved.keyboardColumn) || 0));
-    modeButton.textContent = MODE_OPTIONS[modeIndex];
-    matchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+    modeButton.textContent = t(modeIndex === 0 ? "cf.twoPlayers" : "cf.onePlayer");
+    matchButton.textContent = t(matchModeIndex === 0 ? "cf.single" : "cf.alternating");
     updateBotButtonState();
     initBoard();
     board = savedBoard;
@@ -802,7 +813,7 @@ function handleColumnClick(col) {
     const row = findFreeRow(col);
     if (row === -1) {
         window.AndisSound?.playError?.(0.25);
-        updateUIStatus("Spalte voll. Wähle eine andere Spalte.");
+        updateUIStatus("cf.full");
         return;
     }
 
@@ -870,7 +881,7 @@ function maybeBotMove(isOpeningMove = false) {
 
     baseTime = baseTime + Math.random() * 400 - 200;
     baseTime = window.getBotMoveDelay(baseTime, isOpeningMove);
-    updateUIStatus(`Gelb denkt...`, true);
+    updateUIStatus("cf.thinking", true);
     const budget = window.createBotThinkBudget(baseTime);
     const plannedColumn = chooseBotColumn(level);
 
@@ -1119,7 +1130,7 @@ function resetMatchOnly() {
     positionHoverZones();
     updateKeyboardColumnFocus();
 
-    updateUIStatus("Einstellungen wählen und 'Jetzt spielen' klicken");
+    updateUIStatus("cf.setup");
 }
 
 function showSetupAfterSavedGame() {
@@ -1153,13 +1164,13 @@ function saveAndReturnToSetup() {
         showSetupAfterSavedGame();
         return;
     }
-    if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+    if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("cf.saveFailed"), 3000); return; }
     cancelPendingBotMove();
     clearDropAnimation();
     roundToken += 1;
     savedInSetup = true;
     returningToSetup = true;
-    window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+    window.AndisSavedGameNotice?.show?.(t("cf.saved"), 1000, () => {
         returningToSetup = false;
         showSetupAfterSavedGame();
     });
@@ -1173,12 +1184,12 @@ function leaveToMenu() {
         return;
     }
     if (hasSavableGame()) {
-        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("cf.saveFailed"), 3000); return; }
         leavingToMenu = true;
         cancelPendingBotMove();
         clearDropAnimation();
         roundToken += 1;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("cf.saved"), 1000, () => {
             window.location.href = "../index.html?menu=1";
         });
         return;
@@ -1234,11 +1245,24 @@ window.addEventListener("beforeunload", saveOnPageExit);
 
 updateResumeAction();
 const savedConnectFour = ConnectFourStorage.load();
-const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
 if (isValidSavedState(savedConnectFour)) {
-    if (returnedFromGuide) restoreSavedGame(savedConnectFour);
-    else showSavedPreview(savedConnectFour);
+    showSavedPreview(savedConnectFour);
 } else {
     setPreviewSurface();
 }
+
+function updateConnectFourLanguage() {
+    window.AndisI18n.apply();
+    document.title = t("cf.title");
+    document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+    modeButton.textContent = t(modeIndex === 0 ? "cf.twoPlayers" : "cf.onePlayer");
+    matchButton.textContent = t(matchModeIndex === 0 ? "cf.single" : "cf.alternating");
+    updateBotButtonState();
+    resetGameButton.textContent = t(resetGameButton.dataset.i18nAction || "cf.start");
+    syncMobileGameActions();
+    if (boardWrapper.classList.contains("is-locked")) boardWrapper.dataset.previewLabel = t(pendingSavedState ? "cf.previewSaved" : "cf.previewNew");
+    updateUIStatus(undefined, false, true);
+}
+window.addEventListener("foundry:languagechange", updateConnectFourLanguage);
+updateConnectFourLanguage();
 

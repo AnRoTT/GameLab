@@ -1,6 +1,9 @@
 (function () {
     "use strict";
 
+    const t = (key, values) => window.AndisI18n.t(key, values);
+    const levelLabel = level => t(({ Leicht: "s.easy", Mittel: "s.medium", Schwer: "s.hard", Experte: "s.expert" })[level] || "s.sandbox");
+    const techniqueLabel = technique => ({ "Singles": t("s.singles"), "gesperrte Kandidaten": t("s.locked"), "nackte Paare": t("s.pairs"), "Suchschritte": t("s.search") }[technique] || technique);
     const levels = window.SudokuSettings.levels;
     const setupScreen = document.getElementById("setupScreen");
     const gameScreen = document.getElementById("gameScreen");
@@ -589,13 +592,13 @@ function normalizeLocalIllumination(image) {
             cellContainsDarkMark(source, Math.floor(index / 9), index % 9)
         ).filter(Boolean).length;
         const issues = [];
-        if (contrast < 20) issues.push("zu wenig Kontrast");
-        else if (contrast < 30) issues.push("niedriger Kontrast");
-        if (averageEdge < 7) issues.push("möglicherweise unscharf");
-        if (mean < 45) issues.push("zu dunkel");
-        if (mean > 235) issues.push("überbelichtet");
-        if (darkRatio > .42) issues.push("zu viele dunkle Bereiche");
-        if (visibleCells > 70) issues.push("ungewöhnlich viele dunkle Zellen");
+        if (contrast < 20) issues.push(t("s.lowContrast"));
+        else if (contrast < 30) issues.push(t("s.someContrast"));
+        if (averageEdge < 7) issues.push(t("s.blur"));
+        if (mean < 45) issues.push(t("s.dark"));
+        if (mean > 235) issues.push(t("s.bright"));
+        if (darkRatio > .42) issues.push(t("s.darkAreas"));
+        if (visibleCells > 70) issues.push(t("s.darkCells"));
         const score = Math.max(0, Math.min(100,
             100
             - Math.max(0, 30 - contrast) * 1.5
@@ -616,7 +619,7 @@ function normalizeLocalIllumination(image) {
         if (!customImportQuality) return;
         const quality = assessSudokuImageQuality(source);
         const detail = quality.issues.length ? " (" + quality.issues.join(", ") + ")" : "";
-        customImportQuality.textContent = "Fotoqualität: " + quality.label + " – " + quality.score + "/100" + detail;
+        customImportQuality.textContent = t("s.photo") + ": " + t(quality.score >= 75 ? "s.good" : quality.score >= 50 ? "s.uncertain" : "s.bad") + " – " + quality.score + "/100" + detail;
         customImportQuality.classList.toggle("warning", quality.score < 75);
         customImportQuality.classList.toggle("error", quality.score < 50);
         return quality;
@@ -641,7 +644,7 @@ function normalizeLocalIllumination(image) {
         if (ocrBadgeTimer) window.clearTimeout(ocrBadgeTimer);
         ocrProgressBadge.dataset.persistent = "custom-entry";
         ocrProgressBadge.classList.remove("fade-out");
-        ocrProgressBadge.textContent = "Feld markieren und Zahl eingeben oder Foto importieren";
+        ocrProgressBadge.textContent = t("s.entryHint");
         ocrProgressBadge.hidden = false;
     }
 
@@ -656,7 +659,7 @@ function normalizeLocalIllumination(image) {
 
     function formatCustomDifficultyEstimate(puzzle) {
         const estimate = getCustomDifficultyEstimate(puzzle);
-        return `Geschätzt: ${estimate.level}\nTyp: ${estimate.technique} / ${estimate.clues} Vorgaben`;
+        return t("s.estimate", { level: levelLabel(estimate.level), technique: techniqueLabel(estimate.technique), clues: estimate.clues });
     }
 
     function showCustomReadyBadge(puzzle = state?.puzzle) {
@@ -664,7 +667,7 @@ function normalizeLocalIllumination(image) {
         if (ocrBadgeTimer) window.clearTimeout(ocrBadgeTimer);
         ocrProgressBadge.dataset.persistent = "custom-ready";
         ocrProgressBadge.classList.remove("fade-out");
-        ocrProgressBadge.textContent = `Rätsel gültig\n${formatCustomDifficultyEstimate(puzzle)}`;
+        ocrProgressBadge.textContent = `${t("s.valid")}\n${formatCustomDifficultyEstimate(puzzle)}`;
         ocrProgressBadge.hidden = false;
     }
 
@@ -832,17 +835,17 @@ function normalizeLocalIllumination(image) {
             };
             importDragIndex = -1;
             importHoverIndex = -1;
-            customImportCancel.textContent = "Abbrechen";
-            customImportAccept.textContent = "Raster begradigen";
-            customImportHint.textContent = "Die Ausrichtung wird zuerst nur geprüft.";
+            customImportCancel.textContent = t("s.cancel");
+            customImportAccept.textContent = t("s.rectify");
+            customImportHint.textContent = t("s.importHint");
             if (customImportQuality) customImportQuality.textContent = "";
-            customImportInstruction.textContent = "Ziehe die vier Eckpunkte genau auf den äußeren Sudoku-Rahmen.";
+            customImportInstruction.textContent = t("s.importInstruction");
             customImportAssistant.hidden = false;
             drawImportAssistant();
         };
         image.onerror = () => {
             URL.revokeObjectURL(imageUrl);
-            customPuzzleStatus.textContent = "Das Bild konnte nicht gelesen werden.";
+            customPuzzleStatus.textContent = t("s.readFailed");
         };
         image.src = imageUrl;
     }
@@ -853,12 +856,12 @@ function normalizeLocalIllumination(image) {
         importDragIndex = -1;
         importHoverIndex = -1;
         customImportInput.value = "";
-        customImportInstruction.textContent = "Ziehe die vier Eckpunkte genau auf den äußeren Sudoku-Rahmen.";
+        customImportInstruction.textContent = t("s.importInstruction");
     }
 
     function updateSetup() {
         setupScreen.classList.toggle("has-saved-game", savedInSetup);
-        difficultyButton.textContent = customMode ? "Rätsel-Sandkasten" : currentLevel();
+        difficultyButton.textContent = customMode ? t("s.sandbox") : levelLabel(currentLevel());
         const customEntry = Boolean(state?.mode === "custom" && state.customPhase === "entry");
         const customReady = Boolean(state?.mode === "custom" && state.customPhase === "ready");
         const emptyStartPreview = Boolean(state?.preview && !state.puzzle?.some(Boolean));
@@ -873,14 +876,16 @@ function normalizeLocalIllumination(image) {
         difficultyButton.classList.toggle("button-disabled", running);
         startButton.disabled = !primaryReady;
         startButton.classList.toggle("button-disabled", !primaryReady);
-        if (running) startButton.textContent = "Spiel abbrechen";
-        else if (readyPreview) startButton.textContent = "Jetzt spielen";
-        else if (mobileCustomSetup) startButton.textContent = "Rätsel erstellen";
-        else if (mobileGeneratedSetup) startButton.textContent = "Neues Rätsel";
-        else startButton.textContent = "Neues Rätsel";
+        startButton.dataset.matchAbort = String(running);
+        if (running) startButton.textContent = t("s.quit");
+        else if (readyPreview) startButton.textContent = t("s.play");
+        else if (mobileCustomSetup) startButton.textContent = t("s.new");
+        else if (mobileGeneratedSetup) startButton.textContent = t("s.new");
+        else startButton.textContent = t("s.new");
         const mobileGameAction = document.getElementById("mobileGameAction");
         if (mobileGameAction) {
-            mobileGameAction.textContent = readyPreview ? "Jetzt spielen" : running ? "Spiel abbrechen" : "Zurück";
+            mobileGameAction.textContent = t(readyPreview ? "s.play" : running ? "s.quit" : "s.back");
+            mobileGameAction.dataset.matchAbort = String(running);
         }
     }
 
@@ -899,17 +904,21 @@ function normalizeLocalIllumination(image) {
             state.mode = customMode ? "custom" : "generated";
             state.level = customMode ? "Rätsel-Sandkasten" : currentLevel();
             state.customPhase = customMode ? "entry" : null;
-            state.preview = !customMode;
+            state.preview = true;
             state.started = false;
             state.puzzle = Array(81).fill(0);
             state.solution = null;
             state.values = Array(81).fill(0);
             state.notes = emptyNotes();
+            state.completed = false;
+            state.checked = false;
+            state.hintIndex = null;
+            state.hintedEntries = Array(81).fill(false);
+            state.revealedSolution = false;
             state.conflictIndexes = [];
             state.ocrOriginalPuzzle = null;
             selected = 0;
-            if (customMode) showCustomEntryHint();
-            else clearCustomEntryHint();
+            clearCustomEntryHint();
             render();
         }
         click();
@@ -999,6 +1008,7 @@ function normalizeLocalIllumination(image) {
         redoStack = [];
         SudokuStorage.save(state);
         if (mobilePrototype) {
+            placeBoardForSetup(false);
             screenController?.showGame?.();
         } else {
             document.body.classList.add("game-active");
@@ -1136,7 +1146,7 @@ function normalizeLocalIllumination(image) {
         state.revealedSolution = false;
         notesMode = false;
         clearCustomReadyBadge();
-        customPuzzleStatus.textContent = "Übertragung geändert. Bitte Rätsel erneut prüfen.";
+        customPuzzleStatus.textContent = t("s.changed");
     }
     function isSelectableCell(index) {
         return index >= 0 && index < 81 && (isCustomEditable() || !isGiven(index));
@@ -1162,7 +1172,6 @@ function normalizeLocalIllumination(image) {
 
     function selectCell(index, keepFocus = true) {
         if (state?.preview || !isSelectableCell(index)) return;
-        if (index !== selected) notesMode = false;
         dismissCustomEntryHint();
         selected = Math.max(0, Math.min(80, index));
         render();
@@ -1190,7 +1199,7 @@ function normalizeLocalIllumination(image) {
             cell.setAttribute("role", "gridcell");
             cell.setAttribute("aria-selected", String(index === selected));
             cell.disabled = Boolean(state.preview || savedInSetup || (!isCustomEditable() && isGiven(index)));
-            cell.setAttribute("aria-label", `Zeile ${row + 1}, Spalte ${col + 1}${value ? `, ${value}` : ", leer"}`);
+            cell.setAttribute("aria-label", t("s.cell", { row: row + 1, column: col + 1, value: value ? `, ${value}` : t("s.emptyValue") }));
             if (isGiven(index)) cell.classList.add("given");
             else if (value) cell.classList.add("user-entry");
             if (state.revealedSolution && value && !isGiven(index)) cell.classList.add("solution-reveal");
@@ -1217,20 +1226,28 @@ function normalizeLocalIllumination(image) {
         board.classList.toggle("board-disabled", Boolean(state.preview || savedInSetup));
         boardWrapper.classList.toggle("is-locked", Boolean(state.preview || savedInSetup));
         boardWrapper.dataset.previewLabel = savedInSetup
-            ? "Vorschau: gespeichertes Spiel"
+            ? t("s.previewSaved")
             : state.preview && state.puzzle?.some(Boolean)
-                ? "Vorschau: neues Rätsel"
-                : "Vorschau: Spiel noch nicht gestartet";
+                ? t("s.previewNew")
+                : t("s.previewInitial");
         updateSetup();
         updateButtons();
     }
 
+    function canUseNotes() {
+        return Boolean(state?.started && !state.preview && !savedInSetup && !state.completed
+            && (state.mode !== "custom" || state.customPhase === "solving"));
+    }
+
     function updateButtons() {
         const preview = Boolean(state.preview || savedInSetup);
-        const customEntry = state.mode === "custom" && state.customPhase === "entry";
+        const customEntry = state.mode === "custom" && state.customPhase === "entry" && !state.preview;
         document.getElementById("undoButton").disabled = preview || !undoStack.length;
         document.getElementById("redoButton").disabled = preview || !redoStack.length;
         const notesButton = document.getElementById("notesButton");
+        const notesAvailable = canUseNotes();
+        if (!notesAvailable) notesMode = false;
+        notesButton.hidden = !notesAvailable;
         notesButton.classList.toggle("active", notesMode);
         notesButton.setAttribute("aria-pressed", String(notesMode));
         numberPad.querySelectorAll(".number-button[data-number]").forEach(button => {
@@ -1245,14 +1262,13 @@ function normalizeLocalIllumination(image) {
         const customReady = state.mode === "custom" && state.customPhase === "ready";
         const customCompleted = state.mode === "custom" && state.completed;
         const customSolving = state.mode === "custom" && state.customPhase === "solving";
-        customPuzzleTools.hidden = !(customEntry || customReady || customCompleted);
+        customPuzzleTools.hidden = !(customEntry || customReady || customSolving || customCompleted);
         customPuzzleStatus.hidden = state.mode !== "custom";
         const customSetup = customEntry || customReady;
         customImportButton.hidden = !customSetup;
         customValidateButton.hidden = !customSetup;
-        customResetButton.hidden = !(customEntry || customReady || customCompleted);
+        customResetButton.hidden = !(customEntry || customReady || customSolving || customCompleted);
         customSolveButton.hidden = !customSolving;
-        document.getElementById("notesButton").hidden = customSetup;
         document.getElementById("undoButton").hidden = customSetup;
         document.getElementById("redoButton").hidden = customSetup;
         document.getElementById("checkButton").hidden = customSetup;
@@ -1322,7 +1338,7 @@ function normalizeLocalIllumination(image) {
         if (!customEditing && isGiven(selected)) return;
         if (state.customPhase === "ready") beginCustomEdit();
         const before = snapshot();
-        if (customEditing) {
+        if (customEditing && !notesMode) {
             state.puzzle[selected] = state.puzzle[selected] === number ? 0 : number;
             state.values[selected] = state.puzzle[selected];
             state.notes[selected] = [];
@@ -1330,13 +1346,15 @@ function normalizeLocalIllumination(image) {
         } else if (notesMode) {
             const set = new Set(state.notes[selected]);
             const existingValue = state.values[selected];
-            const candidateValues = state.values.slice();
-            candidateValues[selected] = 0;
-            const allowed = new Set(window.SudokuSolver.candidates(candidateValues, selected));
-            if (!set.has(number) && number !== existingValue && !allowed.has(number)) return;
+            // Manuelle Notizen sind frei wählbar, auch nach einem OCR-Import.
+            // Der Solver darf eine bewusst eingetragene Notiz nicht verwerfen.
             if (existingValue) {
                 set.add(existingValue);
                 state.values[selected] = 0;
+                if (customEditing) {
+                    state.puzzle[selected] = 0;
+                    state.conflictIndexes = (state.conflictIndexes || []).filter(index => index !== selected);
+                }
                 state.hintedEntries[selected] = false;
             }
             set.has(number) ? set.delete(number) : set.add(number);
@@ -1348,7 +1366,7 @@ function normalizeLocalIllumination(image) {
         }
         state.checked = false;
         state.hintIndex = null;
-        if (!notesMode || customEditing) cleanInvalidNotes();
+        if (!notesMode) clearFilledCellNotes();
         undoStack.push(before);
         redoStack = [];
         state.completed = customEditing ? false : isComplete();
@@ -1372,7 +1390,7 @@ function normalizeLocalIllumination(image) {
         state.hintedEntries[selected] = false;
         state.checked = false;
         state.hintIndex = null;
-        cleanInvalidNotes();
+        clearFilledCellNotes();
         redoStack = [];
         SudokuStorage.save(state);
         click();
@@ -1398,7 +1416,7 @@ function normalizeLocalIllumination(image) {
         clearButton.type = "button";
         clearButton.className = "secondary-button number-button clear-number";
         clearButton.textContent = "⌫";
-        clearButton.setAttribute("aria-label", "Feld löschen");
+        clearButton.setAttribute("aria-label", t("s.clear"));
         clearButton.addEventListener("click", () => {
             clearSelected();
             focusBoard();
@@ -1406,14 +1424,11 @@ function normalizeLocalIllumination(image) {
         numberPad.appendChild(clearButton);
     }
 
-    function cleanInvalidNotes() {
+    function clearFilledCellNotes() {
         for (let index = 0; index < 81; index++) {
             if (state.values[index]) {
                 state.notes[index] = [];
-                continue;
             }
-            const allowed = new Set(window.SudokuSolver.candidates(state.values, index));
-            state.notes[index] = state.notes[index].filter(number => allowed.has(number));
         }
     }
 
@@ -1430,23 +1445,35 @@ function normalizeLocalIllumination(image) {
         }, []);
     }
 
+    function reviewCanvasColors() {
+        const styles = getComputedStyle(document.body);
+        const token = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+        return {
+            surface: token("--foundry-surface-raised", "#141726"),
+            line: token("--foundry-button-border", "#394455"),
+            block: token("--foundry-button-blue", "#79adff"),
+            text: token("--text-main", "#f5f7ff")
+        };
+    }
+
     function createFallbackReviewGrid(puzzle) {
+        const colors = reviewCanvasColors();
         const canvas = document.createElement("canvas");
         canvas.width = 900;
         canvas.height = 900;
         const context = canvas.getContext("2d");
-        context.fillStyle = "#171b2a";
+        context.fillStyle = colors.surface;
         context.fillRect(0, 0, 900, 900);
         context.textAlign = "center";
         context.textBaseline = "middle";
         context.font = "700 64px system-ui";
         puzzle.forEach((value, index) => {
             if (!value) return;
-            context.fillStyle = "#f5f7ff";
+            context.fillStyle = colors.text;
             context.fillText(value, (index % 9) * 100 + 50, Math.floor(index / 9) * 100 + 52);
         });
         for (let index = 0; index <= 9; index++) {
-            context.strokeStyle = index % 3 === 0 ? "#7b5cff" : "#38405a";
+            context.strokeStyle = index % 3 === 0 ? colors.block : colors.line;
             context.lineWidth = index % 3 === 0 ? 5 : 2;
             context.beginPath();
             context.moveTo(index * 100, 0);
@@ -1463,9 +1490,10 @@ function normalizeLocalIllumination(image) {
         canvas.width = 220;
         canvas.height = 220;
         const context = canvas.getContext("2d");
-        context.fillStyle = "#171b2a";
+        const colors = reviewCanvasColors();
+        context.fillStyle = colors.surface;
         context.fillRect(0, 0, canvas.width, canvas.height);
-        context.fillStyle = "#f5f7ff";
+        context.fillStyle = colors.text;
         context.font = "700 120px system-ui";
         context.textAlign = "center";
         context.textBaseline = "middle";
@@ -1484,8 +1512,8 @@ function normalizeLocalIllumination(image) {
                 : createFallbackCellPreview(state.puzzle[index]),
             gridPreview: lastImportedGridSource || fallbackGrid,
             reason: lastImportedGridSource
-                ? `Diese Ziffer verhindert eine gültige Sudoku-Lösung${getImportedChangedIndexes().includes(index) ? " und wurde nach dem OCR-Import geändert" : ""}`
-                : `Diese Ziffer verhindert eine gültige Sudoku-Lösung. Das Originalfoto ist in dieser Sitzung nicht mehr verfügbar${getImportedChangedIndexes().includes(index) ? " und wurde nach dem OCR-Import geändert" : ""}`
+                ? `${t("s.invalidDigit")}${getImportedChangedIndexes().includes(index) ? t("s.changedAfterOcr") : ""}`
+                : `${t("s.invalidDigit")}${t("s.noOriginal")}${getImportedChangedIndexes().includes(index) ? t("s.changedAfterOcr") : ""}`
         }));
     }
 
@@ -1510,31 +1538,31 @@ function normalizeLocalIllumination(image) {
         if (indexes.length) {
             const changedConflictIndexes = changedIndexes.filter(index => indexes.includes(index));
             const changedMessage = changedConflictIndexes.length
-                ? ` Davon nach OCR geändert: ${formatCellPositions(changedConflictIndexes)}.`
+                ? t("s.conflictChanged", { positions: formatCellPositions(changedConflictIndexes) })
                 : "";
-            customPuzzleStatus.textContent = `${message}${changedMessage} Bitte prüfe die markierten Ziffern.`;
+            customPuzzleStatus.textContent = `${message}${changedMessage}${t("s.reviewMarked")}`;
             startCustomReview(createConflictReviewItems(indexes));
             return;
         }
         customPuzzleStatus.textContent = indexes.length
-            ? `${message} Die verdächtige Ziffer ist im Raster rot markiert.`
-            : `${message} Bitte prüfe die Vorgaben manuell.`;
+            ? `${message}${t("s.suspect")}`
+            : `${message}${t("s.reviewManual")}`;
     }
 
     function validateCustomPuzzle() {
         if (!state || state.mode !== "custom" || state.customPhase !== "entry") return;
         const puzzle = state.puzzle.slice();
         if (!window.SudokuSolver.isValidGrid(puzzle)) {
-            showCustomPuzzleConflict(puzzle, "Das Rätsel enthält widersprüchliche Zahlen.");
+            showCustomPuzzleConflict(puzzle, t("s.contradictory"));
             return;
         }
         const solutionCount = window.SudokuSolver.countSolutions(puzzle.slice(), 2);
         if (solutionCount === 0) {
-            showCustomPuzzleConflict(puzzle, "Für diese Eingabe gibt es keine Lösung.");
+            showCustomPuzzleConflict(puzzle, t("s.noSolution"));
             return;
         }
         if (solutionCount > 1) {
-            customPuzzleStatus.textContent = "Das Rätsel ist nicht eindeutig. Eine einzelne falsche Zahl kann daraus nicht sicher bestimmt werden. Bitte prüfe die geänderten Vorgaben manuell.";
+            customPuzzleStatus.textContent = t("s.ambiguous");
             return;
         }
         state.solution = window.SudokuSolver.solve(puzzle.slice());
@@ -1542,6 +1570,7 @@ function normalizeLocalIllumination(image) {
         state.started = false;
         state.customPhase = "ready";
         state.values = puzzle.slice();
+        state.notes = emptyNotes();
         selected = findFirstSelectableCell();
         state.checked = false;
         state.revealedSolution = false;
@@ -1551,7 +1580,7 @@ function normalizeLocalIllumination(image) {
         undoStack = [];
         redoStack = [];
         const estimate = formatCustomDifficultyEstimate(puzzle).replace(/\n/g, " – ");
-        customPuzzleStatus.textContent = `Rätsel gültig. ${estimate}. Vorschau bereit – klicke „Jetzt spielen“.`;
+        customPuzzleStatus.textContent = t("s.ready", { estimate });
         showCustomReadyBadge(puzzle);
         SudokuStorage.save(state);
         render();
@@ -1559,22 +1588,32 @@ function normalizeLocalIllumination(image) {
     }
 
     function resetCustomPuzzle() {
-        if (!state || state.mode !== "custom"
-            || (state.customPhase !== "entry" && state.customPhase !== "ready" && !state.completed)) return;
-        state.started = false;
+        if (!state || state.mode !== "custom") return;
+        const solving = state.customPhase === "solving";
+        const ready = state.customPhase === "ready";
+        if (!solving && !ready && state.customPhase !== "entry" && !state.completed) return;
+        // Im Spiel gelten die geprüften Vorgaben, bei OCR in der Erstellung das Original.
+        const baseline = solving || ready ? state.puzzle.slice()
+            : Array.isArray(state.ocrOriginalPuzzle) && state.ocrOriginalPuzzle.length === 81
+                ? state.ocrOriginalPuzzle.slice() : Array(81).fill(0);
+        const restored = baseline.some(Boolean);
+        state.started = solving;
         state.preview = false;
-        state.customPhase = "entry";
+        state.customPhase = solving ? "solving" : ready ? "ready" : "entry";
         state.completed = false;
-        state.puzzle.fill(0);
-        state.values.fill(0);
+        state.puzzle = baseline;
+        state.values = baseline.slice();
         state.notes = emptyNotes();
         state.conflictIndexes = [];
-        state.solution = null;
-        state.ocrOriginalPuzzle = null;
+        if (!solving && !ready) state.solution = null;
+        state.hintedEntries = Array(81).fill(false);
+        state.hintIndex = null;
         state.checked = false;
         state.revealedSolution = false;
-        customPuzzleStatus.textContent = "Übertragung zurückgesetzt.";
-        showCustomEntryHint();
+        notesMode = false;
+        selected = findFirstSelectableCell();
+        customPuzzleStatus.textContent = t(restored ? "s.resetRestored" : "s.resetDone");
+        if (!solving && !ready) showCustomEntryHint();
         undoStack = [];
         redoStack = [];
         SudokuStorage.save(state);
@@ -1602,7 +1641,7 @@ function normalizeLocalIllumination(image) {
         if (existing) {
             return new Promise((resolve, reject) => {
                 existing.addEventListener("load", () => resolve(window.Tesseract), { once: true });
-                existing.addEventListener("error", () => reject(new Error("OCR-Bibliothek konnte nicht geladen werden.")), { once: true });
+                existing.addEventListener("error", () => reject(new Error(t("s.ocrLibraryError"))), { once: true });
             });
         }
         return new Promise((resolve, reject) => {
@@ -1614,19 +1653,19 @@ function normalizeLocalIllumination(image) {
             script.dataset.sudokuOcr = source;
             script.addEventListener("load", () => window.Tesseract
                 ? resolve(window.Tesseract)
-                : reject(new Error("OCR-Bibliothek ist nicht verfügbar.")), { once: true });
-            script.addEventListener("error", () => reject(new Error("OCR-Bibliothek konnte nicht geladen werden.")), { once: true });
+                : reject(new Error(t("s.ocrUnavailable"))), { once: true });
+            script.addEventListener("error", () => reject(new Error(t("s.ocrLibraryError"))), { once: true });
             document.head.appendChild(script);
         });
     }
 
     async function loadOcrRuntime(statusElement) {
         try {
-            statusElement.textContent = "Lokale OCR-Bibliothek wird geladen …";
+            statusElement.textContent = t("s.ocrLoading");
             const tesseract = await loadOcrLibrary("local");
             return { tesseract, paths: OCR_PATHS.local, source: "lokal" };
         } catch (localError) {
-            statusElement.textContent = "Lokale OCR nicht verfügbar – Online-Alternative wird geladen …";
+            statusElement.textContent = t("s.ocrFallback");
             const tesseract = await loadOcrLibrary("remote");
             return { tesseract, paths: OCR_PATHS.remote, source: "online" };
         }
@@ -1637,7 +1676,7 @@ function normalizeLocalIllumination(image) {
             ...runtime.paths,
             logger: progress => {
                 if (progress.status === "recognizing text" && Number.isFinite(progress.progress)) {
-                    statusElement.textContent = `${runtime.source === "lokal" ? "Lokale OCR" : "Online-OCR"}: Ziffern werden erkannt … ${Math.round(progress.progress * 100)} %`;
+                    statusElement.textContent = t("s.recognisingProgress", { source: t(runtime.source === "lokal" ? "s.localOcr" : "s.onlineOcr"), percent: Math.round(progress.progress * 100) });
                 }
             }
         });
@@ -1732,7 +1771,7 @@ function normalizeLocalIllumination(image) {
         cell.setAttribute("aria-label", value
             ? "Zeile " + (row + 1) + ", Spalte " + (col + 1) + ": " + value
                 + (status === "uncertain" ? " unsicher" : "")
-            : "Zeile " + (row + 1) + ", Spalte " + (col + 1) + ": kein Treffer");
+            : t("s.row", { row: row + 1, column: col + 1 }) + ": " + t("s.liveNoMatch"));
         if (status !== "recognized") cell.classList.add("active");
     }
 
@@ -1796,8 +1835,8 @@ function normalizeLocalIllumination(image) {
                         preview: reviewCell,
                         gridPreview: source,
                         reason: ranked.length
-                            ? "OCR-Ergebnis unsicher"
-                            : "Ziffer möglicherweise übersehen",
+                            ? t("s.ocrUncertain")
+                            : t("s.ocrMissed"),
                         inkScore: ink.score
                     });
                 }
@@ -1813,7 +1852,7 @@ function normalizeLocalIllumination(image) {
                     status: clearDecision ? "recognized" : "empty"
                 });
                 processed++;
-                statusElement.textContent = `Ziffern werden erkannt … ${Math.round((processed / 81) * 100)} %`;
+                statusElement.textContent = t("s.ocrProgress", { percent: Math.round((processed / 81) * 100) });
             }
         }
         return { result, uncertain };
@@ -1844,7 +1883,7 @@ function normalizeLocalIllumination(image) {
                 ])],
                 preview: entry.preview,
                 gridPreview: source,
-                reason: "Widerspruch in der OCR-Übertragung"
+                reason: t("s.ocrContradiction")
             });
         }
         return suspicious;
@@ -1868,7 +1907,7 @@ function normalizeLocalIllumination(image) {
         const valid = window.SudokuSolver.isValidGrid(state.puzzle);
         const solvable = valid && window.SudokuSolver.countSolutions(state.puzzle.slice(), 1) > 0;
         if (!state.puzzle.some(Boolean)) {
-            customPuzzleStatus.textContent = "Keine Ziffern sicher erkannt. Bitte übertrage das Rätsel manuell.";
+            customPuzzleStatus.textContent = t("s.noDigits");
         } else if (solvable) {
             state.conflictIndexes = [];
             state.solution = window.SudokuSolver.solve(state.puzzle.slice());
@@ -1876,6 +1915,7 @@ function normalizeLocalIllumination(image) {
             state.started = false;
             state.customPhase = "ready";
             state.values = state.puzzle.slice();
+            state.notes = emptyNotes();
             selected = findFirstSelectableCell();
             state.checked = false;
             state.completed = false;
@@ -1885,12 +1925,11 @@ function normalizeLocalIllumination(image) {
             undoStack = [];
             redoStack = [];
             const estimate = formatCustomDifficultyEstimate(state.puzzle).replace(/\n/g, " – ");
-            customPuzzleStatus.textContent = `Rätsel gültig. ${estimate}. Vorschau bereit – klicke „Jetzt spielen“.`;
+            customPuzzleStatus.textContent = t("s.ready", { estimate });
             showCustomReadyBadge(state.puzzle);
             SudokuStorage.save(state);
             if (lastImportQuality && lastImportQuality.score < 75) {
-                customPuzzleStatus.textContent += " Fotoqualität " + lastImportQuality.label.toLowerCase()
-                    + " (" + lastImportQuality.score + "/100) – bitte unsichere Leerfelder und Ziffern besonders prüfen.";
+                customPuzzleStatus.textContent += t("s.qualityWarning", { quality: t(lastImportQuality.score >= 75 ? "s.good" : lastImportQuality.score >= 50 ? "s.uncertain" : "s.bad").toLowerCase(), score: lastImportQuality.score });
             }
         } else {
             const indexes = findPuzzleConflictIndexes(state.puzzle);
@@ -1904,17 +1943,17 @@ function normalizeLocalIllumination(image) {
                 const changedConflictIndexes = changedIndexes.filter(index => indexes.includes(index));
                 state.conflictIndexes = indexes;
                 customPuzzleStatus.textContent = changedConflictIndexes.length
-                    ? `Die Übertragung ist noch widersprüchlich. Geänderte Konfliktfelder: ${formatCellPositions(changedConflictIndexes)}.`
-                    : "Die Übertragung ist noch widersprüchlich. Bitte korrigiere die erneut markierte Ziffer.";
+                    ? t("s.changedFields", { positions: formatCellPositions(changedConflictIndexes) })
+                    : t("s.reviewAgain");
                 SudokuStorage.save(state);
                 render();
                 startCustomReview(createConflictReviewItems(indexes));
                 return;
             }
-            customPuzzleStatus.textContent = "Die Übertragung ist noch widersprüchlich. Bitte prüfe die markierten Ziffern oder übertrage sie manuell.";
+            customPuzzleStatus.textContent = t("s.reviewConflict");
         }
 
-        customPuzzleStatus.textContent = "Korrekturprüfung abgeschlossen. Ergänze oder korrigiere das Raster und wähle danach „Rätsel prüfen“.";
+        customPuzzleStatus.textContent = t("s.reviewDone") + t("s.correctGrid");
 
         render();
         focusBoard();
@@ -1923,7 +1962,7 @@ function normalizeLocalIllumination(image) {
     function showDesktopPreview() {
         clearCustomEntryHint();
         state = {
-            preview: customMode ? false : true,
+            preview: true,
             started: false,
             level: customMode ? "Rätsel-Sandkasten" : currentLevel(),
             mode: customMode ? "custom" : "generated",
@@ -1954,10 +1993,10 @@ function normalizeLocalIllumination(image) {
             return;
         }
         const index = review.row * 9 + review.col;
-        customReviewQuestion.textContent = `Welche Ziffer steht in Zeile ${review.row + 1}, Spalte ${review.col + 1}?`;
+        customReviewQuestion.textContent = t("s.reviewQuestion", { row: review.row + 1, column: review.col + 1 });
         customReviewCandidates.textContent = review.candidates.length
-            ? `${review.reason ? `${review.reason}. Bitte sieh im Originalausschnitt nach und korrigiere das Feld. ` : ""}Automatisch erkannt: ${review.candidates.join(" oder ")}.`
-            : "Keine eindeutige Ziffer erkannt. Bitte prüfe den Ausschnitt.";
+            ? `${review.reason ? t("s.ocrReason", { reason: review.reason }) : ""}${t("s.ocrReview", { candidates: review.candidates.join(t("s.or")) })}`
+            : t("s.reviewNone");
         const context = customReviewCanvas.getContext("2d");
         context.clearRect(0, 0, customReviewCanvas.width, customReviewCanvas.height);
         context.drawImage(review.preview, 0, 0, customReviewCanvas.width, customReviewCanvas.height);
@@ -1973,7 +2012,7 @@ function normalizeLocalIllumination(image) {
         customReviewNumbers.replaceChildren();
         for (let value = 1; value <= 9; value++) {
             const button = document.createElement("button");
-            button.className = "secondary-button tool-button";
+            button.className = "secondary-button";
             button.type = "button";
             button.textContent = value;
             button.dataset.reviewValue = String(value);
@@ -1989,10 +2028,10 @@ function normalizeLocalIllumination(image) {
             customReviewNumbers.appendChild(button);
         }
         const emptyButton = document.createElement("button");
-        emptyButton.className = "secondary-button tool-button";
+        emptyButton.className = "secondary-button";
         emptyButton.type = "button";
-        emptyButton.textContent = "Leer";
-        emptyButton.setAttribute("aria-label", "Feld leer lassen");
+        emptyButton.textContent = t("s.empty");
+        emptyButton.setAttribute("aria-label", t("s.leaveEmpty"));
         emptyButton.dataset.reviewEmpty = "true";
         emptyButton.addEventListener("click", () => {
             state.puzzle[index] = 0;
@@ -2005,6 +2044,7 @@ function normalizeLocalIllumination(image) {
         });
         customReviewNumbers.appendChild(emptyButton);
         customImportReview.hidden = false;
+        customReviewNumbers.querySelector("button")?.focus();
     }
 
     function startCustomReview(items) {
@@ -2041,22 +2081,22 @@ function normalizeLocalIllumination(image) {
                 const image = new Image();
                 await new Promise((resolve, reject) => {
                     image.onload = resolve;
-                    image.onerror = () => reject(new Error("Das Bild konnte nicht gelesen werden."));
+                    image.onerror = () => reject(new Error(t("s.readFailed")));
                     image.src = imageUrl;
                 });
                 URL.revokeObjectURL(imageUrl);
-                setOcrProgress("Foto wird vorbereitet …");
+                setOcrProgress(t("s.photoPreparing"));
                 prepared = prepareSudokuImage(image);
             }
             prepared.quality = assessSudokuImageQuality(prepared.source);
             lastImportQuality = prepared.quality;
             lastImportedGridSource = prepared.source;
-            setOcrProgress(`${ocrRuntime.source === "lokal" ? "Lokale OCR" : "Online-OCR"}: Ziffern werden erkannt …`);
+            setOcrProgress(t("s.recognising", { source: t(ocrRuntime.source === "lokal" ? "s.localOcr" : "s.onlineOcr") }));
             try {
                 worker = await createOcrWorker(ocrRuntime, ocrProgressTarget);
             } catch (localWorkerError) {
                 if (ocrRuntime.source !== "lokal") throw localWorkerError;
-                setOcrProgress("Lokale OCR konnte nicht gestartet werden – Online-Alternative wird geladen …");
+                setOcrProgress(t("s.workerFallback"));
                 ocrRuntime = {
                     tesseract: await loadOcrLibrary("remote"),
                     paths: OCR_PATHS.remote,
@@ -2078,7 +2118,7 @@ function normalizeLocalIllumination(image) {
             recognitionPromise.catch(() => {});
             let timeoutId;
             const timeout = new Promise((_, reject) => {
-                timeoutId = window.setTimeout(() => reject(new Error("Die Fotoerkennung dauert zu lange. Bitte nutze ein zugeschnittenes, gut beleuchtetes Foto.")), 90000);
+                timeoutId = window.setTimeout(() => reject(new Error(t("s.ocrTimeout"))), 90000);
             });
             let recognition;
             try {
@@ -2129,31 +2169,30 @@ function normalizeLocalIllumination(image) {
                 ...conflicts
             ]);
             SudokuStorage.save(state);
-            finishOcrProgress("OCR-Import abgeschlossen");
+            finishOcrProgress(t("s.ocrComplete"));
             state.preview = false;
             state.started = false;
             state.customPhase = "entry";
             if (conflictIndexes.length) {
-                customPuzzleStatus.textContent = `OCR übertragen. ${conflictIndexes.length} widersprüchliche Felder sind markiert.`;
+                customPuzzleStatus.textContent = t("s.ocrConflict", { count: conflictIndexes.length });
             } else {
                 customPuzzleStatus.textContent = mapped.size
-                    ? `${mapped.size} Ziffern ${prepared.corrected ? "nach Rasterkorrektur" : "im Sudoku-Raster"} erkannt.`
-                    : "Keine sicheren Ziffern erkannt.";
+                    ? t("s.ocrRecognized", { count: mapped.size, where: t(prepared.corrected ? "s.afterCorrection" : "s.inGrid") })
+                    : t("s.ocrNoDigits");
             }
             if (reviewItems.length) {
-                customPuzzleStatus.textContent += ` ${reviewItems.length} unsichere Ziffer${reviewItems.length === 1 ? "" : "n"} werden jetzt zur schnellen Prüfung angezeigt.`;
+                customPuzzleStatus.textContent += t("s.ocrReviewCount", { count: reviewItems.length });
             }
-            customPuzzleStatus.textContent += " Ergänze oder korrigiere das Raster und wähle danach „Rätsel prüfen“.";
+            customPuzzleStatus.textContent += t("s.correctGrid");
             if (prepared.quality && prepared.quality.score < 75) {
-                customPuzzleStatus.textContent += " Fotoqualität " + prepared.quality.label.toLowerCase()
-                    + " (" + prepared.quality.score + "/100) – bitte unsichere Leerfelder und Ziffern besonders prüfen.";
+                customPuzzleStatus.textContent += t("s.qualityWarning", { quality: t(prepared.quality.score >= 75 ? "s.good" : prepared.quality.score >= 50 ? "s.uncertain" : "s.bad").toLowerCase(), score: prepared.quality.score });
             }
             render();
             focusBoard();
             startCustomReview(reviewItems);
         } catch (error) {
-            customPuzzleStatus.textContent = error.message || "Die Fotoerkennung ist fehlgeschlagen. Bitte übertrage das Rätsel manuell.";
-            finishOcrProgress("OCR-Import fehlgeschlagen");
+            customPuzzleStatus.textContent = error.message || t("s.ocrPhotoFailed");
+            finishOcrProgress(t("s.ocrFailed"));
         } finally {
             hideOcrLiveGrid();
             if (worker) await worker.terminate().catch(() => {});
@@ -2171,7 +2210,7 @@ function normalizeLocalIllumination(image) {
         state.completed = true;
         state.checked = false;
         SudokuStorage.save(state);
-        customPuzzleStatus.textContent = "Die Lösung wurde eingeblendet.";
+        customPuzzleStatus.textContent = t("s.solutionShown");
         render();
         focusBoard();
     }
@@ -2197,6 +2236,7 @@ function normalizeLocalIllumination(image) {
         }
         else if (event.key.toLowerCase() === "n") {
             event.preventDefault();
+            if (!canUseNotes()) return;
             notesMode = !notesMode;
             render();
             focusBoard();
@@ -2219,6 +2259,7 @@ function normalizeLocalIllumination(image) {
     });
 
     document.getElementById("notesButton").addEventListener("click", () => {
+        if (!canUseNotes()) return;
         notesMode = !notesMode;
         click();
         render();
@@ -2283,9 +2324,9 @@ function normalizeLocalIllumination(image) {
             pendingImport.rectifiedCanvas = null;
             customImportCanvas.width = Math.max(1, Math.round(pendingImport.image.naturalWidth * Math.min(1, 1100 / Math.max(pendingImport.image.naturalWidth, pendingImport.image.naturalHeight))));
             customImportCanvas.height = Math.max(1, Math.round(pendingImport.image.naturalHeight * Math.min(1, 1100 / Math.max(pendingImport.image.naturalWidth, pendingImport.image.naturalHeight))));
-            customImportCancel.textContent = "Abbrechen";
-            customImportAccept.textContent = "Raster begradigen";
-            customImportHint.textContent = "Ziehe die Eckpunkte bei Bedarf noch genauer auf den Sudoku-Rahmen.";
+            customImportCancel.textContent = t("s.cancel");
+            customImportAccept.textContent = t("s.rectify");
+            customImportHint.textContent = t("s.adjustHint");
             if (customImportQuality) customImportQuality.textContent = "";
             drawImportAssistant();
         } else {
@@ -2312,12 +2353,12 @@ function normalizeLocalIllumination(image) {
                 pendingImport.rectified = true;
                 customImportCanvas.width = pendingImport.rectifiedCanvas.width;
                 customImportCanvas.height = pendingImport.rectifiedCanvas.height;
-                customImportCancel.textContent = "Punkte anpassen";
-                customImportAccept.textContent = "Vorschau bestätigen";
-                customImportHint.textContent = "Schritt 2: Prüfe, ob das begradigte Sudoku vollständig und ohne Schräglage sichtbar ist.";
+                customImportCancel.textContent = t("s.adjustCorners");
+                customImportAccept.textContent = t("s.confirmPreview");
+                customImportHint.textContent = t("s.previewHint");
                 drawImportAssistant();
             } catch (error) {
-                customImportHint.textContent = error.message || "Die Perspektive konnte nicht begradigt werden.";
+                customImportHint.textContent = error.message || t("s.rectifyError");
             }
             return;
         }
@@ -2405,8 +2446,22 @@ function normalizeLocalIllumination(image) {
                 return;
             }
             if (event.key === " " || event.code === "Space") {
+                if (customReviewNumbers.contains(document.activeElement)) return;
                 event.preventDefault();
                 customReviewNumbers.querySelector("[data-review-empty]")?.click();
+                return;
+            }
+            if (event.key === "Tab") {
+                const buttons = [...customReviewNumbers.querySelectorAll("button")];
+                const first = buttons[0];
+                const last = buttons[buttons.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last?.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first?.focus();
+                }
                 return;
             }
         }
@@ -2430,10 +2485,10 @@ function normalizeLocalIllumination(image) {
     function saveAndReturnToSetup() {
         if (returningToSetup) return;
         if (!state || state.preview || state.completed) return abortToSetup();
-        if (!SudokuStorage.save(state)) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (!SudokuStorage.save(state)) { window.AndisSavedGameNotice?.show?.(t("s.saveFailed"), 3000); return; }
         savedInSetup = true;
         returningToSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("s.saved"), 1000, () => {
             returningToSetup = false;
             placeBoardForSetup(true);
             if (mobilePrototype) {
@@ -2513,10 +2568,10 @@ function normalizeLocalIllumination(image) {
             return;
         }
         if (state && !state.completed) {
-            if (!SudokuStorage.save(state)) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+            if (!SudokuStorage.save(state)) { window.AndisSavedGameNotice?.show?.(t("s.saveFailed"), 3000); return; }
             leavingToMenu = true;
             fullscreenController?.exit?.();
-            window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+            window.AndisSavedGameNotice?.show?.(t("s.saved"), 1000, () => {
                 window.location.href = "../index.html?menu=1";
             });
             return;
@@ -2535,6 +2590,27 @@ function normalizeLocalIllumination(image) {
     }
     window.addEventListener("beforeunload", saveOnPageExit);
 
+    function updateLanguage() {
+        window.AndisI18n.apply();
+        document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+        updateSetup();
+        if (state) render();
+        const clearButton = numberPad.querySelector(".clear-number");
+        if (clearButton) clearButton.setAttribute("aria-label", t("s.clear"));
+        if (ocrProgressBadge?.dataset.persistent === "custom-entry") showCustomEntryHint();
+        if (ocrProgressBadge?.dataset.persistent === "custom-ready") showCustomReadyBadge();
+        if (state?.mode === "custom" && state.customPhase === "ready") {
+            customPuzzleStatus.textContent = t("s.ready", { estimate: formatCustomDifficultyEstimate(state.puzzle).replace(/\n/g, " - ") });
+        }
+        if (pendingImport && !customImportAssistant.hidden) {
+            customImportCancel.textContent = t(pendingImport.rectified ? "s.adjustCorners" : "s.cancel");
+            customImportAccept.textContent = t(pendingImport.rectified ? "s.confirmPreview" : "s.rectify");
+            customImportHint.textContent = t(pendingImport.rectified ? "s.previewHint" : "s.importHint");
+            if (pendingImport.rectified && pendingImport.rectifiedCanvas) updateImportQuality(pendingImport.rectifiedCanvas);
+        }
+        if (!customImportReview.hidden && customReviewQueue.length) showNextCustomReview();
+    }
+    window.addEventListener("foundry:languagechange", updateLanguage);
     updateSetup();
     makeNumberPad();
     // Der Einstieg über die Startseite beginnt immer in den Einstellungen.
@@ -2542,18 +2618,20 @@ function normalizeLocalIllumination(image) {
     // geöffnet. Desktop bleibt dabei die gemeinsame Ein-Seiten-Ansicht und
     // erhält weiterhin automatisch ein sichtbares Start-Rätsel.
     const saved = SudokuStorage.load();
-    const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
     if (isResumableSavedState(saved)) {
-        if (returnedFromGuide) loadSaved(saved);
-        else {
-            state = saved;
-            savedInSetup = true;
-            showSetupPreview();
-            render();
-            updateResumeAction();
-        }
+        state = saved;
+        state.mode = state.mode || "generated";
+        state.notes = state.notes.map(note => Array.isArray(note) ? note : []);
+        state.hintedEntries = Array.isArray(state.hintedEntries) && state.hintedEntries.length === 81
+            ? state.hintedEntries : Array(81).fill(false);
+        state.hintIndex = state.solution && Number.isInteger(state.hintIndex) ? state.hintIndex : null;
+        savedInSetup = true;
+        showSetupPreview();
+        render();
+        updateResumeAction();
     } else {
         if (saved) SudokuStorage.clear();
         showDesktopPreview();
     }
+    updateLanguage();
 })();
