@@ -2,6 +2,8 @@
 
 Eine browserbasierte Sammlung selbst entwickelter Spiele für Desktop und mobile Geräte.
 
+Aktuelle Version: **2026.12.29**
+
 ## Live-Version
 
 Die Spiele können direkt über GitHub Pages gespielt werden:
@@ -23,13 +25,29 @@ Die Spiele können direkt über GitHub Pages gespielt werden:
 
 - Desktop- und mobile Darstellung
 - Unterstützung für Hoch- und Querformat
-- Mobiler Vollbildmodus über das Einstellungsmenü oder die Spielansicht
+- Mobiler Vollbildmodus in der Spielansicht
 - Responsive Spielfeld- und Buttongrößen
 - Spielstände speichern und fortsetzen
 - Lokale Speicherung im Browser
 - Einheitliche Einstellungen und Bedienlogik
 - Sicherheitsabfragen beim Abbrechen und Löschen
-- Anleitungen für jedes Spiel
+- Anleitungen für jedes Spiel auf Deutsch und Englisch
+
+## Sprachen
+
+Hauptmenü, Spiele und Anleitungen sind auf Deutsch und Englisch verfügbar.
+Die Weltkugel öffnet die Sprachauswahl. Die Sprache lässt sich auch während
+einer laufenden Partie wechseln.
+
+Beim ersten Besuch wird die Browsersprache verwendet, sofern Deutsch oder
+Englisch unterstützt wird. Für andere Browsersprachen ist Englisch der
+Standard. Eine manuelle Auswahl wird lokal im Browser gespeichert und bei
+weiteren Besuchen übernommen.
+
+Die gemeinsame Sprachlogik liegt in `Shared/i18n.js`, die allgemeinen
+Übersetzungen in `Shared/locales/`. Spielbezogene Texte liegen im jeweiligen
+Spielordner unter `locales/`. Fehlende Übersetzungen werden, sofern vorhanden,
+aus dem englischen Wörterbuch geladen.
 
 ## Sudoku
 
