@@ -1,5 +1,6 @@
 ﻿const board = document.getElementById("board");
 const playersOptions = ["1 Spieler", "2 Spieler"];
+const t = (key, values) => window.AndisI18n.t(key, values);
 const roundsOptions = [1, 3, 5, 7];
 const roundsLabels = ["1", "Best of 3", "Best of 5", "Best of 7"];
 const difficultyOptions = ["Anfänger", "Hobbyspieler", "Vereinsspieler", "Meister", "Adaptiv"];
@@ -19,10 +20,10 @@ function updateSettingAvailability() {
     const adaptButton = document.getElementById('btnAdapt');
     const difficultyAvailable = playersIdx === 0;
     const adaptAvailable = difficultyAvailable && diffIdx === 4;
-    document.getElementById('valDifficulty').textContent = difficultyAvailable ? `Bot – ${difficultyOptions[diffIdx]}` : '2 Spieler lokal';
-    document.getElementById('valAdapt').textContent = adaptAvailable ? adaptOptions[adaptIdx] : '—';
-    document.querySelector('#scoreX .score-label').textContent = 'Spieler 1';
-    document.querySelector('#scoreO .score-label').textContent = playersIdx === 0 ? 'Bot' : 'Spieler 2';
+    document.getElementById('valDifficulty').textContent = difficultyAvailable ? `Bot - ${t(['ttt.beginner', 'ttt.hobby', 'ttt.club', 'ttt.master', 'ttt.adaptive'][diffIdx])}` : t('ttt.twoLocal');
+    document.getElementById('valAdapt').textContent = adaptAvailable ? t(['ttt.slow', 'ttt.normal', 'ttt.fast'][adaptIdx]) : '-';
+    document.querySelector('#scoreX .score-label').textContent = t('ttt.player1');
+    document.querySelector('#scoreO .score-label').textContent = playersIdx === 0 ? 'Bot' : t('ttt.player2');
     difficultyButton.disabled = settingsLocked || !difficultyAvailable;
     adaptButton.disabled = settingsLocked || !adaptAvailable;
     difficultyButton.classList.toggle('button-disabled', difficultyButton.disabled);
@@ -30,12 +31,12 @@ function updateSettingAvailability() {
 }
 window.setSettingsLocked = function (locked) { settingsLocked = locked; updateSettingAvailability(); };
 function updateSettingsUI() {
-    document.getElementById('valPlayers').textContent = playersOptions[playersIdx];
+    document.getElementById('valPlayers').textContent = t(playersIdx === 0 ? 'ttt.onePlayer' : 'ttt.twoPlayers');
     document.getElementById('valRounds').textContent = roundsLabels[roundsIdx];
     const matchLine = document.getElementById('matchLine');
     if (matchLine) {
         matchLine.textContent = roundsOptions[roundsIdx] === 1
-            ? 'Einzelrunde'
+            ? t('ttt.single')
             : roundsLabels[roundsIdx];
     }
     window.currentPlayers = playersIdx === 0 ? 'bot' : 'human';
@@ -83,12 +84,14 @@ const boardStage = document.getElementById("mobileBoardStage");
 function syncMobileGameAction() {
     if (!mobileGameAction) return;
     if (leavingToMenu) {
-        mobileGameAction.textContent = "Spiel gespeichert";
+        mobileGameAction.textContent = t("ttt.saved");
+        mobileGameAction.dataset.matchAbort = "false";
         mobileGameAction.disabled = true;
         return;
     }
     mobileGameAction.hidden = false;
-    mobileGameAction.textContent = matchOver ? "Neues Spiel" : waitingForNextRound ? "Nächste Runde" : gameOver ? "Neues Spiel" : "Spiel abbrechen";
+    mobileGameAction.textContent = t(matchOver ? "ttt.newGame" : waitingForNextRound ? "ttt.nextRound" : gameOver ? "ttt.newGame" : "ttt.abort");
+    mobileGameAction.dataset.matchAbort = String(!matchOver && !waitingForNextRound && !gameOver);
     mobileGameAction.disabled = false;
 }
 function detectMobilePrototype() {
@@ -172,6 +175,27 @@ let keyboardCursor = 0;
 let leavingToMenu = false;
 let savedInSetup = false;
 let returningToSetup = false;
+let browserBackGuard = null;
+let statusMessage = { key: "ttt.setup", values: {} };
+let countdownSeconds = null;
+
+function showStatus(key, values = {}) {
+    statusMessage = { key, values };
+    status.textContent = t(key, values);
+}
+function savedStatusMessage(saved) {
+    if (saved.statusMessage && typeof saved.statusMessage.key === "string" && saved.statusMessage.key.startsWith("ttt.")) return saved.statusMessage;
+    if (saved.waitingForNextRound) {
+        const winner = Array.isArray(saved.winRowGlobal) && saved.winRowGlobal.length ? saved.cells[saved.winRowGlobal[0]] : null;
+        return winner ? { key: "ttt.roundWinner", values: { player: winner, round: Number(saved.roundsPlayed) || 1 } } : { key: "ttt.draw", values: {} };
+    }
+    return { key: "ttt.turn", values: { player: saved.current } };
+}
+function setAction(key) {
+    reset.textContent = t(key);
+    reset.dataset.i18nAction = key;
+    reset.dataset.matchAbort = String(key === "ttt.abort");
+}
 
 function readSettings() {
     activeMatch = {
@@ -219,7 +243,8 @@ function saveCurrentGame() {
         startingPlayer,
         winRowGlobal: winRowGlobal ? winRowGlobal.slice() : null,
         keyboardCursor,
-        status: status.textContent
+        status: status.textContent,
+        statusMessage
     });
 }
 
@@ -238,13 +263,13 @@ function leaveToMenu() {
         return;
     }
     if (saveCurrentGame() !== true) {
-        window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000);
+        window.AndisSavedGameNotice?.show?.(t("ttt.saveFailed"), 3000);
         return;
     }
     leavingToMenu = true;
     cancelPendingBotMove();
     cancelNextRoundCountdown();
-    window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+    window.AndisSavedGameNotice?.show?.(t("ttt.saved"), 1000, () => {
         window.location.href = "../index.html?menu=1";
     });
 }
@@ -283,19 +308,20 @@ function updateResumeAction() {
         roundsPlayed = Number(saved.roundsPlayed) || 0;
         winRowGlobal = Array.isArray(saved.winRowGlobal) ? saved.winRowGlobal.slice() : null;
         updateScore(scoreX, scoreDraw, scoreO);
-        status.textContent = saved.status || "Gespeichertes Spiel";
+        const message = savedStatusMessage(saved);
+        showStatus(message.key, message.values);
         board.classList.add("locked");
         board.classList.add("is-locked");
-        board.dataset.previewLabel = "Vorschau: gespeichertes Spiel";
+        board.dataset.previewLabel = t("ttt.previewSaved");
         board.tabIndex = -1;
         render();
         applySettingsLock(true);
-        reset.textContent = "Neues Spiel";
+        setAction("ttt.newGame");
     } else {
         board.classList.add("is-locked");
-        board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
+        board.dataset.previewLabel = t("ttt.previewNew");
         applySettingsLock(false);
-        reset.textContent = "Jetzt spielen";
+        setAction("ttt.start");
     }
 }
 
@@ -317,8 +343,8 @@ function updateSetupBoardPreview(saved) {
         return cell;
     }));
     preview.dataset.previewLabel = saved
-        ? "Vorschau: gespeichertes Spiel"
-        : "Vorschau · Spiel noch nicht gestartet";
+        ? t("ttt.previewSaved")
+        : t("ttt.previewNew");
 }
 
 function restoreSavedGame(saved) {
@@ -354,8 +380,9 @@ function restoreSavedGame(saved) {
     board.classList.toggle("locked", gameOver || waitingForNextRound || matchOver);
     board.tabIndex = gameOver || waitingForNextRound || matchOver ? -1 : 0;
     updateScore(scoreX, scoreDraw, scoreO);
-    status.textContent = saved.status || `${current} ist dran`;
-    reset.textContent = waitingForNextRound ? "Nächste Runde" : matchOver ? "Neues Spiel" : "Spiel abbrechen";
+    const message = savedStatusMessage(saved);
+    showStatus(message.key, message.values);
+    setAction(waitingForNextRound ? "ttt.nextRound" : matchOver ? "ttt.newGame" : "ttt.abort");
     syncMobileGameAction();
     render();
     if (waitingForNextRound && !matchOver) startNextRoundCountdown();
@@ -432,6 +459,7 @@ function cancelNextRoundCountdown() {
         nextRoundCountdownTimer = null;
     }
     roundCountdown.hidden = true;
+    countdownSeconds = null;
     roundCountdown.textContent = "";
 }
 
@@ -439,18 +467,18 @@ function startNextRoundCountdown() {
     cancelNextRoundCountdown();
     if (matchOver || !waitingForNextRound) return;
 
-    let seconds = 2;
+    countdownSeconds = 2;
     roundCountdown.hidden = false;
-    roundCountdown.textContent = `Nächste Runde in ${seconds}...`;
+    roundCountdown.textContent = t("ttt.countdown", { seconds: countdownSeconds });
 
     nextRoundCountdownTimer = setInterval(() => {
-        seconds -= 1;
-        if (seconds <= 0) {
+        countdownSeconds -= 1;
+        if (countdownSeconds <= 0) {
             cancelNextRoundCountdown();
             if (waitingForNextRound && !matchOver) resetGame(false);
             return;
         }
-        roundCountdown.textContent = `Nächste Runde in ${seconds}...`;
+        roundCountdown.textContent = t("ttt.countdown", { seconds: countdownSeconds });
     }, 1000);
 }
 
@@ -487,7 +515,7 @@ window.updateTicTacToeAdaptiveStrengthUI = function (skillValue = null) {
         : 35;
     const skill = Math.max(0, Math.min(100, Math.round(Number(skillValue ?? fallbackSkill) || 0)));
     adaptiveStrengthValue.textContent = `${skill}%`;
-    adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`);
+    adaptiveStrengthTrack.setAttribute("aria-label", t("ttt.strengthValue", { skill }));
     const shouldAnimate = (!wasActive && (!mobilePrototype || gameActive))
         || (adaptiveStrengthIntroPending && gameActive);
     window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
@@ -548,7 +576,7 @@ function playMove(index, player) {
 
     current = player === "X" ? "O" : "X";
     if (activeMatch.botLevel !== 5) {
-        status.textContent = `${current} ist dran`;
+        showStatus("ttt.turn", { player: current });
     }
     render();
     saveCurrentGame();
@@ -631,19 +659,19 @@ function endRound(winner, winRow = null) {
         matchFinished = true;
     } else {
         message = winner === "draw"
-            ? "Unentschieden! Die Runde wird wiederholt."
-            : `${winner} gewinnt Runde ${roundsPlayed}!`;
+            ? { key: "ttt.draw", values: {} }
+            : { key: "ttt.roundWinner", values: { player: winner, round: roundsPlayed } };
     }
     matchOver = matchFinished;
     applySettingsLock(!matchFinished);
 
 if(matchFinished){
-    status.textContent = "Match beendet · Starte ein neues Spiel";
-    reset.textContent = "Neues Spiel";
+    showStatus("ttt.matchEnded");
+    setAction("ttt.newGame");
     syncMobileGameAction();
     } else {
-        status.textContent = message;
-    reset.textContent = "Nächste Runde";
+        showStatus(message.key, message.values);
+    setAction("ttt.nextRound");
     syncMobileGameAction();
         startNextRoundCountdown();
     }
@@ -694,10 +722,9 @@ function resetGame(full = true) {
             enabled: true
         })
         : "";
-    const roundLabel = `Runde ${full ? 1 : roundsPlayed + 1}`;
-    status.textContent = `${roundLabel} - ${current} beginnt`;
+    showStatus("ttt.begin", { round: full ? 1 : roundsPlayed + 1, player: current });
     window.updateTicTacToeAdaptiveStrengthUI(adaptiveSkillValue);
-    reset.textContent = "Spiel abbrechen";
+    setAction("ttt.abort");
     syncMobileGameAction();
     render();
     saveCurrentGame();
@@ -716,8 +743,8 @@ function showSetupScreen() {
     waitingForNextRound = false;
     matchOver = false;
     applySettingsLock(false);
-    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
-    reset.textContent = "Neues Spiel";
+    showStatus("ttt.setup");
+    setAction("ttt.newGame");
     syncMobileGameAction();
     updateResumeAction();
     render();
@@ -730,12 +757,12 @@ function saveAndReturnToSetup() {
         return;
     }
     if (saveCurrentGame() !== true) {
-        window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000);
+        window.AndisSavedGameNotice?.show?.(t("ttt.saveFailed"), 3000);
         return;
     }
     savedInSetup = true;
     returningToSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("ttt.saved"), 1000, () => {
         returningToSetup = false;
         showSetupScreen();
     });
@@ -773,12 +800,12 @@ function abortMatch() {
 
     board.classList.add("locked");
     board.classList.add("is-locked");
-    board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
+    board.dataset.previewLabel = t("ttt.previewNew");
     board.tabIndex = -1;
     updateScore(scoreX, scoreDraw, scoreO);
     document.body.classList.remove("game-active");
-    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
-    reset.textContent = "Jetzt spielen";
+    showStatus("ttt.setup");
+    setAction("ttt.start");
     applySettingsLock(false);
     render();
     window.TicTacToeStorage?.clear?.();
@@ -800,12 +827,12 @@ reset.onclick = () => {
         roundsPlayed = 0;
         winRowGlobal = null;
         board.classList.add("is-locked");
-        board.dataset.previewLabel = "Vorschau · Spiel noch nicht gestartet";
+        board.dataset.previewLabel = t("ttt.previewNew");
         updateScore(0, 0, 0);
         applySettingsLock(false);
         resumeSavedButton.hidden = true;
-        reset.textContent = "Jetzt spielen";
-        status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
+        setAction("ttt.start");
+        showStatus("ttt.setup");
         updateSetupBoardPreview(null);
         render();
         window.AndisSetupActions.animateStartButtonToCenter(reset, previousResetRect);
@@ -844,8 +871,8 @@ function init() {
     board.classList.add('locked');
     board.tabIndex = -1;
     matchOver = false;
-    status.textContent = "Einstellungen wählen und 'Jetzt spielen' klicken";
-    reset.textContent = "Jetzt spielen";
+    showStatus("ttt.setup");
+    setAction("ttt.start");
     syncMobileGameAction();
     updateResumeAction();
     render();
@@ -871,9 +898,7 @@ init();
 
 const savedTicTacToe = window.TicTacToeStorage?.load?.();
 if (isValidSavedState(savedTicTacToe) && !savedTicTacToe.matchOver) {
-    const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
-    if (returnedFromGuide) restoreSavedGame(savedTicTacToe);
-    else updateResumeAction();
+    updateResumeAction();
 }
 
 backBtn?.addEventListener("click", event => {
@@ -902,7 +927,7 @@ resumeSavedButton?.addEventListener("click", () => {
     if (isValidSavedState(saved) && !saved.matchOver) restoreSavedGame(saved);
 });
 
-const browserBackGuard = window.AndisNavigation?.bindBrowserBack?.({
+browserBackGuard = window.AndisNavigation?.bindBrowserBack?.({
     isGameActive: () => document.body.classList.contains("game-active")
         || !gameOver
         || roundsPlayed > 0,
@@ -911,3 +936,19 @@ const browserBackGuard = window.AndisNavigation?.bindBrowserBack?.({
         leaveToMenu();
     }
 });
+if (document.body.classList.contains("game-active")) browserBackGuard?.arm?.();
+
+function updateTicTacToeLanguage() {
+    window.AndisI18n.apply();
+    updateSettingsUI();
+    showStatus(statusMessage.key, statusMessage.values);
+    setAction(reset.dataset.i18nAction || "ttt.start");
+    syncMobileGameAction();
+    if (countdownSeconds !== null) roundCountdown.textContent = t("ttt.countdown", { seconds: countdownSeconds });
+    const savedPreview = !resumeSavedButton.hidden && !document.body.classList.contains("game-active");
+    board.dataset.previewLabel = t(savedPreview ? "ttt.previewSaved" : "ttt.previewNew");
+    setupBoardPreview.dataset.previewLabel = t(savedPreview ? "ttt.previewSaved" : "ttt.previewNew");
+    document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+}
+window.addEventListener("foundry:languagechange", updateTicTacToeLanguage);
+updateTicTacToeLanguage();

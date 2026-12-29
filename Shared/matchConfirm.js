@@ -24,9 +24,22 @@
     let previouslyFocused = null;
 
     function isAbortButton(button) {
+        if (button.dataset.matchAbort === "true") return true;
+        if (button.dataset.matchAbort === "false") return false;
         const label = (button.textContent || "").trim().toLowerCase();
         return /match abbrechen|spiel abbrechen|match beenden/.test(label);
     }
+
+    function translateDialog() {
+        const i18n = window.AndisI18n;
+        if (!i18n) return;
+        dialog.querySelector("h2").textContent = i18n.t("match.abortTitle");
+        dialog.querySelector("p").textContent = i18n.t("match.abortQuestion");
+        dialog.querySelector('[data-match-confirm="no"]').textContent = i18n.t("match.no");
+        dialog.querySelector('[data-match-confirm="yes"]').textContent = i18n.t("match.yes");
+    }
+    window.addEventListener("foundry:languagechange", translateDialog);
+    translateDialog();
 
     function close() {
         dialog.hidden = true;

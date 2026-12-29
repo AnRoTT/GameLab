@@ -8,11 +8,12 @@
     <link rel="stylesheet" href="../theme.css">
     <link rel="stylesheet" href="../Shared/savedGameNotice.css">
     <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry">
+    <link rel="stylesheet" href="../Shared/quickControls.css">
 </head>
 <body class="game-page game-tictactoe foundry-design" data-mobile-orientation="both" data-adaptive-bot="AdaptiveBot" data-game-storage="TicTacToeStorage" data-profile-ui="updateTicTacToeAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-tictactoe-adaptive andis-game-foundry-tictactoe-player-profile">
-    <div id="backIcon">Men&uuml;</div>
-    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu TicTacToe">Anleitung</a>
-    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <div id="backIcon" data-i18n="ttt.menu">Men&uuml;</div>
+    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu TicTacToe" data-i18n="ttt.help" data-i18n-aria="ttt.helpLabel">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen" data-i18n-aria="settings.title" data-i18n-title="settings.title">&#9881;</button>
     <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">🔊</span>
 
     <main class="app"><div class="desktop-stage">
@@ -21,37 +22,37 @@
 
     <div class="settings foundry-settings-card">
         <div class="cycle-group setting-row setting-row-wide" id="rowPlayers">
-            <span class="label setting-label">Spieler</span>
+            <span class="label setting-label" data-i18n="ttt.players">Spieler</span>
             <button class="cycle-button" id="btnPlayers"><span id="valPlayers">1 Spieler</span></button>
         </div>
         <div class="cycle-group setting-row setting-row-wide" id="rowRounds">
-            <span class="label setting-label">Runden</span>
+            <span class="label setting-label" data-i18n="ttt.rounds">Runden</span>
             <button class="cycle-button" id="btnRounds"><span id="valRounds">1</span></button>
         </div>
         <div class="opponent-pair setting-row" id="rowOpponent">
             <div class="cycle-group">
-                <span class="label">Gegner</span>
+                <span class="label" data-i18n="ttt.opponent">Gegner</span>
                 <button class="cycle-button" id="btnDifficulty"><span id="valDifficulty">Anf&auml;nger</span></button>
             </div>
             <div class="cycle-group">
-                <span class="label">Anpassung</span>
+                <span class="label" data-i18n="ttt.adjustment">Anpassung</span>
                 <button class="cycle-button" id="btnAdapt"><span id="valAdapt">Normal</span></button>
             </div>
         </div>
     </div>
 
     <div class="game-actions">
+        <button id="resumeSavedButton" class="primary-button" type="button" hidden data-i18n="ttt.resume">Spiel fortsetzen</button>
         <button id="reset" class="primary-button">Jetzt spielen</button>
-        <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-        <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-            <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">&#9881;</button>
+        <div class="landscape-setup-tools" aria-label="Weitere Einstellungen" data-i18n-aria="ttt.moreSettings">
+            <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen" data-i18n-aria="ttt.moreSettings" data-i18n-title="ttt.moreSettings">&#9881;</button>
         </div>
     </div>
-    <div id="setupBoardPreview" class="board setup-board-preview foundry-preview-shell is-locked" data-preview-label="Vorschau · Spiel noch nicht gestartet" aria-label="Vorschau des TicTacToe-Spielfelds" aria-hidden="true"></div>
+    <div id="setupBoardPreview" class="board setup-board-preview foundry-preview-shell is-locked" data-preview-label="Vorschau · Spiel noch nicht gestartet" aria-label="Vorschau des TicTacToe-Spielfelds" data-i18n-aria="ttt.previewBoard" aria-hidden="true"></div>
     </section>
     <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
     <div class="game-screen-header">
-        <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zur&uuml;ck zu den Spieleinstellungen">Zur&uuml;ck</button>
+        <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zur&uuml;ck zu den Spieleinstellungen" data-i18n="ttt.back" data-i18n-aria="ttt.backSettings">Zur&uuml;ck</button>
         <h1 class="game-title">TicTacToe</h1>
         <div class="game-screen-controls">
             <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">⛶ Vollbild</button>
@@ -69,7 +70,7 @@
             <span id="scoreO" class="player-score score-player foundry-player-score score-o"><span class="score-marker" aria-hidden="true">O</span><span class="score-label">Spieler 2</span><b class="score-value">0</b></span>
         </div>
         <div id="adaptiveStrengthPanel" class="adaptive-strength adaptive-strength-row hidden" hidden>
-            <span class="adaptive-strength-label">Adaptive Stärke</span>
+            <span class="adaptive-strength-label" data-i18n="ttt.strength">Adaptive Stärke</span>
             <span id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" aria-label="Adaptive Stärke 35 von 100">
                 <span id="adaptiveStrengthFill" class="adaptive-strength-fill"></span>
             </span>
@@ -86,19 +87,24 @@
 
     </section>
 
-    <div id="mobileBoardStage" class="mobile-board-stage" aria-label="TicTacToe-Spielfeld"></div>
+    <div id="mobileBoardStage" class="mobile-board-stage" aria-label="TicTacToe-Spielfeld" data-i18n-aria="ttt.board"></div>
     </div>
     <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
     <section id="extraSettings" class="extra-settings" hidden>
-        <h2>Einstellungen</h2>
+        <h2 data-i18n="settings.title">Einstellungen</h2>
         <button id="settingsSound" class="settings-action" type="button">🔊 Sound umschalten</button>
-        <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
+        <button id="settingsClose" class="settings-action settings-close" type="button" data-i18n="settings.close">Schließen</button>
     </section>
 
 
-    <footer class="footer">Andis Game Foundry | TicTacToe | by Andreas Rollinger | 2026.12.23</footer>
+    <footer class="footer">Andis Game Foundry | TicTacToe | by Andreas Rollinger | 2026.12.29</footer>
     </main>
 
+    <script src="../Shared/i18n.js"></script>
+    <script src="../Shared/locales/de.js"></script>
+    <script src="../Shared/locales/en.js"></script>
+    <script src="locales/de.js"></script>
+    <script src="locales/en.js"></script>
     <script src="../Shared/soundManager.js"></script>
     <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
     <script src="settings.js"></script>
@@ -126,5 +132,6 @@
             }, 100);
         });
     </script>
+    <script src="../Shared/quickControls.js"></script>
 </body>
 </html>

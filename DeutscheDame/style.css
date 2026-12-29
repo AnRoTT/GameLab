@@ -106,3 +106,6 @@ body.game-deutsche-dame { min-height: 100vh; }
     .mobile-prototype.game-active .dame-side-column aside { width:100%; margin:0; }
     .mobile-prototype.game-active .dame-side-column .mobile-game-actions { display:flex; justify-content:center; width:100%; margin:0; }
 }
+
+.game-deutsche-dame .language-select { color: var(--text-main); background: #171d2b; border: 1px solid #495268; border-radius: 4px; padding: 2px 4px; font: inherit; max-width: 100%; }
+.game-deutsche-dame .language-select:focus-visible { outline: 2px solid #90b8ff; outline-offset: 2px; }

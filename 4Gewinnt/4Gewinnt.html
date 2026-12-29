@@ -8,57 +8,58 @@
     <link rel="stylesheet" href="../theme.css" />
     <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry-4g-neutral" />
     <link rel="stylesheet" href="../Shared/savedGameNotice.css" />
+    <link rel="stylesheet" href="../Shared/quickControls.css">
 </head>
 <body class="game-page game-connect-four foundry-design" data-mobile-orientation="both" data-adaptive-bot="ConnectFourAdaptiveBot" data-game-storage="ConnectFourStorage" data-profile-core="ConnectFourAICore" data-profile-ui="updateAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-4gewinnt-adaptive andis-game-foundry-4gewinnt-player-profile">
-    <button id="backIcon" class="secondary-button" type="button" style="display:none">Men&uuml;</button>
-    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu 4 Gewinnt">Anleitung</a>
-    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <button id="backIcon" class="secondary-button" type="button" style="display:none" data-i18n="cf.menu">Men&uuml;</button>
+    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu 4 Gewinnt" data-i18n="cf.help" data-i18n-aria="cf.helpLabel">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen" data-i18n-aria="settings.title" data-i18n-title="settings.title">&#9881;</button>
     <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">&#128266;</span>
 
     <main class="app">
         <div class="desktop-stage">
             <section id="setupScreen" class="setup-screen" aria-labelledby="setupTitle">
-                <h1 id="setupTitle" class="setup-screen-title game-title">4 Gewinnt</h1>
+                <h1 id="setupTitle" class="setup-screen-title game-title" data-i18n="cf.title">4 Gewinnt</h1>
                 <div class="settings foundry-settings-card">
                     <div class="cycle-group setting-row">
-                        <span class="label">Spieler</span>
+                        <span class="label" data-i18n="cf.players">Spieler</span>
                         <button id="modeButton" class="cycle-button" type="button" data-index="1">1 Spieler</button>
                     </div>
                     <div class="cycle-group setting-row">
-                        <span class="label">Match</span>
+                        <span class="label" data-i18n="cf.match">Match</span>
                         <button id="matchButton" class="cycle-button" type="button" data-index="0">Einzelrunde</button>
                     </div>
                     <div class="opponent-pair setting-row">
                         <div class="cycle-group">
-                            <span class="label">Gegner</span>
+                            <span class="label" data-i18n="cf.opponent">Gegner</span>
                             <button id="botLevelButton" class="cycle-button" type="button" data-index="0">Anf&auml;nger</button>
                         </div>
                         <div class="cycle-group">
-                            <span class="label">Anpassung</span>
+                            <span class="label" data-i18n="cf.adjustment">Anpassung</span>
                             <button id="adaptSpeedButton" class="cycle-button" type="button" data-index="0" disabled>-</button>
                         </div>
                     </div>
                 </div>
                 <div class="game-actions">
+                    <button id="resumeSavedButton" class="primary-button" type="button" hidden data-i18n="cf.resume">Spiel fortsetzen</button>
                     <button id="resetGameButton" class="primary-button" type="button" data-index="0">Jetzt spielen</button>
-                    <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen" data-i18n-aria="cf.moreSettings">
+                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen" data-i18n-aria="settings.title" data-i18n-title="settings.title">&#9881;</button>
                     </div>
                 </div>
             </section>
 
             <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
-            <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen">
-                <h2>Einstellungen</h2>
+            <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen" data-i18n-aria="settings.title">
+                <h2 data-i18n="settings.title">Einstellungen</h2>
                 <button id="settingsSound" class="settings-action" type="button">&#128266; Sound an</button>
-                <button id="settingsClose" class="settings-action settings-close" type="button">Schlie&szlig;en</button>
+                <button id="settingsClose" class="settings-action settings-close" type="button" data-i18n="settings.close">Schlie&szlig;en</button>
             </section>
 
             <section id="gameScreen" class="game-screen" hidden aria-live="polite">
                 <header class="game-screen-header">
-                    <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zur&uuml;ck zu den Spieleinstellungen">Zur&uuml;ck</button>
-                    <h1 class="game-title">4 Gewinnt</h1>
+                    <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zur&uuml;ck zu den Spieleinstellungen" data-i18n="cf.back" data-i18n-aria="cf.backSettings">Zur&uuml;ck</button>
+                    <h1 class="game-title" data-i18n="cf.title">4 Gewinnt</h1>
                     <div class="game-screen-controls">
                         <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">Vollbild</button>
                     </div>
@@ -69,41 +70,46 @@
                             <div id="statusLine1">Spiel starten</div>
                         </div>
                         <div id="matchLine" class="match-line">Einzelrunde</div>
-                        <div class="scoreboard" role="group" aria-label="Spielstand">
+                        <div class="scoreboard" role="group" aria-label="Spielstand" data-i18n-aria="cf.score">
                             <div class="score score-player score-red foundry-player-score">
                                 <i class="score-marker" aria-hidden="true"></i>
-                                <span class="score-label">Rot</span>
+                                <span class="score-label" data-i18n="cf.red">Rot</span>
                             </div>
-                            <span id="matchScore" class="match-score" aria-label="Matchstand" hidden><span id="scoreRed">0</span>:<span id="scoreYellow">0</span></span>
+                            <span id="matchScore" class="match-score" aria-label="Matchstand" data-i18n-aria="cf.matchScore" hidden><span id="scoreRed">0</span>:<span id="scoreYellow">0</span></span>
                             <div class="score score-player score-yellow foundry-player-score">
                                 <i class="score-marker" aria-hidden="true"></i>
-                                <span class="score-label">Gelb</span>
+                                <span class="score-label" data-i18n="cf.yellow">Gelb</span>
                             </div>
                         </div>
                         <div id="adaptive-strength" class="adaptive-panel adaptive-strength" aria-hidden="true">
                             <div class="adaptive-strength-row">
-                                <span class="adaptive-strength-label">Adaptive Spielst&auml;rke</span>
-                                <div id="adaptive-strength-track" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielst&auml;rke" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35">
+                                <span class="adaptive-strength-label" data-i18n="cf.strength">Adaptive Spielst&auml;rke</span>
+                                <div id="adaptive-strength-track" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielst&auml;rke" data-i18n-aria="cf.strength" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35">
                                     <span id="adaptive-strength-fill" class="adaptive-strength-fill"></span>
                                 </div>
                                 <strong id="adaptive-strength-value" class="adaptive-strength-value">35%</strong>
                             </div>
                         </div>
                     </section>
-                    <div class="mobile-game-actions" aria-label="Spielaktionen">
+                    <div class="mobile-game-actions" aria-label="Spielaktionen" data-i18n-aria="cf.actions">
                         <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
                     </div>
                 </div>
                 <section id="boardWrapper" class="board-wrapper foundry-preview-shell is-locked" data-preview-label="Vorschau: Spiel noch nicht gestartet">
-                    <div id="board" class="board disabled" role="grid" tabindex="-1" aria-label="4-Gewinnt-Spielbrett" aria-disabled="true"></div>
+                    <div id="board" class="board disabled" role="grid" tabindex="-1" aria-label="4-Gewinnt-Spielbrett" data-i18n-aria="cf.board" aria-disabled="true"></div>
                 </section>
             </section>
-            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="4-Gewinnt-Spielbrett"></div>
+            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="4-Gewinnt-Spielbrett" data-i18n-aria="cf.board"></div>
         </div>
     </main>
 
-    <footer class="footer">Andis Game Foundry | 4 Gewinnt | by Andreas Rollinger | 2026.12.23</footer>
+    <footer class="footer">Andis Game Foundry | 4 Gewinnt | by Andreas Rollinger | 2026.12.29</footer>
 
+    <script src="../Shared/i18n.js"></script>
+    <script src="../Shared/locales/de.js"></script>
+    <script src="../Shared/locales/en.js"></script>
+    <script src="locales/de.js"></script>
+    <script src="locales/en.js"></script>
     <script src="../Shared/soundManager.js?v=20261120-1"></script>
     <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
     <script src="settings.js"></script>
@@ -129,5 +135,6 @@
             setTimeout(() => { window.location.href = document.getElementById("helpIcon").href; }, 100);
         });
     </script>
+    <script src="../Shared/quickControls.js"></script>
 </body>
 </html>

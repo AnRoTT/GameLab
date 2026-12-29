@@ -1,9 +1,10 @@
-﻿const boardEl = document.getElementById("board");
+const boardEl = document.getElementById("board");
 const ADAPT_SPEEDS = [
     { key: "slow", label: "Langsam" },
     { key: "normal", label: "Normal" },
     { key: "fast", label: "Schnell" }
 ];
+const t = (key, values) => window.AndisI18n.t(key, values);
 const BOT_LEVELS = ["Anfänger", "Hobbyspieler", "Vereinsspieler", "Meister", "Adaptiv"];
 const MATCH_OPTIONS = ["Einzelrunde", "Abwechselnd"];
 
@@ -79,7 +80,7 @@ screenController?.watchResponsiveMode?.((isMobile) => {
 function normalizeFullscreenLabel() {
     if (!fullscreenToggle) return;
     const active = Boolean(document.fullscreenElement);
-    fullscreenToggle.textContent = active ? "Vollbild aus" : "Vollbild";
+    fullscreenToggle.textContent = t(active ? "fullscreen.exit" : "fullscreen.enter");
 }
 normalizeFullscreenLabel();
 document.addEventListener("fullscreenchange", normalizeFullscreenLabel);
@@ -120,17 +121,17 @@ function updateBotLevelUI() {
     settingsOpponentRow.classList.remove("disabled");
     settingsBotLevelButton.disabled = !vsComputer;
     settingsBotLevelButton.classList.toggle("button-disabled", settingsBotLevelButton.disabled);
-    settingsBotLevelButton.textContent = vsComputer ? `Bot – ${BOT_LEVELS[botLevelIndex]}` : "2 Spieler lokal";
+    settingsBotLevelButton.textContent = vsComputer ? `Bot - ${t(["oth.beginner", "oth.hobby", "oth.club", "oth.master", "oth.adaptive"][botLevelIndex])}` : t("oth.local");
     botType = botLevelIndex === 4 ? "adaptive" : "manual";
     const adaptiveEnabled = vsComputer && botType === "adaptive";
     settingsAdaptSpeedButton.disabled = !adaptiveEnabled;
     settingsAdaptSpeedButton.classList.toggle("button-disabled", !adaptiveEnabled);
-    settingsAdaptSpeedButton.textContent = adaptiveEnabled ? ADAPT_SPEEDS[adaptSpeedIndex].label : "—";
+    settingsAdaptSpeedButton.textContent = adaptiveEnabled ? t(["oth.slow", "oth.normal", "oth.fast"][adaptSpeedIndex]) : "-";
     updateAdaptiveStrengthUI();
 }
 
 function updateMatchModeUI() {
-    settingsMatchButton.textContent = MATCH_OPTIONS[matchModeIndex];
+    settingsMatchButton.textContent = t(matchModeIndex ? "oth.alternating" : "oth.single");
     window.othelloMatchModeIndex = matchModeIndex;
 }
 
@@ -168,7 +169,7 @@ settingsModeButton.addEventListener("click", () => {
     if (gameStarted && !gameOver) return;
     window.AndisSound?.playUiClick?.(0.22);
     vsComputer = !vsComputer;
-    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
+    settingsModeButton.textContent = t(vsComputer ? "oth.one" : "oth.two");
     updateBotLevelUI();
     updateScoreLabels();
 });
@@ -230,21 +231,44 @@ function getBotColor() {
 }
 
 function getPlayerLabel(color) {
-    if (color === playerOneColor) return "Spieler 1";
-    return vsComputer ? "Bot" : "Spieler 2";
+    if (color === playerOneColor) return t("oth.player1");
+    return vsComputer ? "Bot" : t("oth.player2");
 }
 
 function getColorLabel(color) {
-    return color === "black" ? "Schwarz" : "Weiß";
+    return t(color === "black" ? "oth.black" : "oth.white");
 }
 
 function updateTurnStatus(color = currentPlayer) {
-    statusEl.textContent = `${getColorLabel(color)} am Zug – ${getPlayerLabel(color)}`;
+    statusEl.dataset.statusType = "turn";
+    statusEl.textContent = t("oth.turn", { color: getColorLabel(color), player: getPlayerLabel(color) });
+}
+
+function updateStatusFromState(saved = null) {
+    const finished = saved ? Boolean(saved.gameOver) : gameOver;
+    if (finished) {
+        const black = board.flat().filter(cell => cell === "black").length;
+        const white = board.flat().filter(cell => cell === "white").length;
+        const winnerColor = black > white ? "black" : white > black ? "white" : null;
+        const alternating = matchInProgress && getMatchMode() > 0;
+        const roundPlayerOneColor = alternating ? otherColor(playerOneColor) : playerOneColor;
+        const name = winnerColor === roundPlayerOneColor ? t("oth.player1") : vsComputer ? "Bot" : t("oth.player2");
+        const winner = winnerColor ? t("oth.win", { player: name, color: getColorLabel(winnerColor) }) : t("oth.draw");
+        statusEl.dataset.statusType = "result";
+        statusEl.textContent = alternating ? t("oth.roundEnded", { winner }) : t("oth.result", { winner, black, white });
+    } else if ((saved && saved.pendingTransitionKind === "pass") || (!saved && statusEl.dataset.statusType === "pass" && pendingTransitionKind === "pass")) {
+        const color = otherColor(currentPlayer);
+        statusEl.dataset.statusType = "pass";
+        statusEl.textContent = t("oth.pass", { color: getColorLabel(color), player: getPlayerLabel(color) });
+    } else if (!gameStarted && !savedPreviewState && !saved) {
+        statusEl.dataset.statusType = "setup";
+        statusEl.textContent = t("oth.startStatus");
+    } else updateTurnStatus();
 }
 
 function updateMatchInfo() {
     if (getMatchMode() === 0) {
-        matchLineEl.textContent = "Einzelrunde";
+        matchLineEl.textContent = t("oth.single");
         matchScoreEl.hidden = true;
         scoreboard.classList.remove("has-match");
         return;
@@ -252,7 +276,7 @@ function updateMatchInfo() {
     matchScoreEl.textContent = `${matchWins.playerOne}:${matchWins.playerTwo}`;
     matchScoreEl.hidden = false;
     scoreboard.classList.add("has-match");
-    matchLineEl.textContent = `Abwechselnd · Runde ${matchRound}`;
+    matchLineEl.textContent = t("oth.round", { round: matchRound });
 }
 
 let board = [];
@@ -351,7 +375,7 @@ function updateResumeAction() {
     const available = !gameStarted && isValidSavedState(saved) && !saved.gameOver;
     resumeSavedButton.hidden = !available;
     setupScreen.classList.toggle("has-saved-game", available);
-    if (!gameStarted) startBtn.textContent = available ? "Neues Spiel" : "Jetzt spielen";
+    if (!gameStarted) { startBtn.textContent = t(available ? "oth.new" : "oth.start"); startBtn.dataset.matchAbort = "false"; }
     if (savedPreviewState && !available) savedPreviewState = null;
 }
 
@@ -359,11 +383,11 @@ function updateSavedPreviewPresentation(saved) {
     savedPreviewState = saved ? saved : null;
     boardWrapper.classList.toggle("is-locked", Boolean(savedPreviewState) || !gameStarted);
     boardWrapper.dataset.previewLabel = savedPreviewState
-        ? "Vorschau: gespeichertes Spiel"
-        : "Vorschau – Spiel noch nicht gestartet";
+        ? t("oth.previewSaved")
+        : t("oth.previewNew");
     boardWrapper.setAttribute("aria-label", savedPreviewState
-        ? "Gespeicherter Othello-Spielstand als gesperrte Vorschau"
-        : gameStarted ? "Othello-Spielbrett, aktive Partie" : "Othello-Startposition als gesperrte Vorschau");
+        ? t("oth.savedBoard")
+        : t(gameStarted ? "oth.activeBoard" : "oth.previewBoard"));
 }
 
 function moveStartButtonToCenter(previousRect) {
@@ -418,8 +442,9 @@ function initGame() {
     renderBoard();
     updateScore();
     updateTurnStatus();
-    startBtn.textContent = getMatchMode() > 0 ? "Match beenden" : "Spiel abbrechen";
-    if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
+    startBtn.textContent = t(getMatchMode() > 0 ? "oth.endMatch" : "oth.cancel");
+    startBtn.dataset.matchAbort = "true";
+    if (mobileGameAction) { mobileGameAction.textContent = t("oth.cancel"); mobileGameAction.dataset.matchAbort = "true"; }
     lastMoveWasPressure = false;
 
     updateBotLevelUI();
@@ -492,9 +517,11 @@ function resetGame() {
     playerOneColor = "black";
     renderBoard();
     updateScore();
-    statusEl.textContent = "Spielstart";
-    startBtn.textContent = "Jetzt spielen";
-    if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
+    statusEl.dataset.statusType = "setup";
+    statusEl.textContent = t("oth.startStatus");
+    startBtn.textContent = t("oth.start");
+    startBtn.dataset.matchAbort = "false";
+    if (mobileGameAction) { mobileGameAction.textContent = t("oth.cancel"); mobileGameAction.dataset.matchAbort = "false"; }
     lastMoveWasPressure = false;
     matchInProgress = false;
     matchRound = 1;
@@ -538,7 +565,7 @@ function showSetupAfterSavedGame() {
     boardEl.classList.add("disabled");
     boardEl.tabIndex = -1;
     updateSavedPreviewPresentation(savedPreviewState);
-    if (mobileGameAction) mobileGameAction.textContent = "Spiel abbrechen";
+    if (mobileGameAction) mobileGameAction.textContent = t("oth.cancel");
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
         window.setOthelloMatchSettingsLocked(Boolean(savedPreviewState));
     }
@@ -562,11 +589,11 @@ function saveAndReturnToSetup() {
         showSetupScreen();
         return;
     }
-    if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+    if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("oth.saveFailed"), 3000); return; }
     cancelPendingTurnTimers();
     savedInSetup = true;
     returningToSetup = true;
-    window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+    window.AndisSavedGameNotice?.show?.(t("oth.saved"), 1000, () => {
         returningToSetup = false;
         showSetupAfterSavedGame();
     });
@@ -580,10 +607,10 @@ function leaveToMenu() {
         return;
     }
     if (hasSavableGame()) {
-        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (writeSavedGame() !== true) { window.AndisSavedGameNotice?.show?.(t("oth.saveFailed"), 3000); return; }
         leavingToMenu = true;
         cancelPendingTurnTimers();
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => {
+        window.AndisSavedGameNotice?.show?.(t("oth.saved"), 1000, () => {
             window.location.href = "../index.html?menu=1";
         });
         return;
@@ -606,10 +633,10 @@ function restoreSavedGame(saved) {
     adaptSpeedIndex = saved.settings.adaptSpeedIndex;
     matchModeIndex = saved.settings.matchModeIndex;
     botType = saved.settings.botType === "manual" ? "manual" : "adaptive";
-    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
+    settingsModeButton.textContent = t(vsComputer ? "oth.one" : "oth.two");
     updateBotLevelUI();
     updateMatchModeUI();
-    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
+    settingsModeButton.textContent = t(vsComputer ? "oth.one" : "oth.two");
 
     board = saved.board.map(row => row.slice());
     currentPlayer = saved.currentPlayer;
@@ -636,14 +663,15 @@ function restoreSavedGame(saved) {
     boardEl.tabIndex = gameOver || !gameStarted || turnTransitionActive ? -1 : 0;
     renderBoard();
     updateScore();
-    statusEl.textContent = saved.status || `${getColorLabel(currentPlayer)} am Zug – ${getPlayerLabel(currentPlayer)}`;
+    updateStatusFromState(saved);
     updateMatchInfo();
     const nextRoundAvailable = gameOver && matchInProgress && getMatchMode() > 0;
     const actionLabel = gameOver
-        ? (nextRoundAvailable ? "Nächste Runde" : "Neues Spiel")
-        : (getMatchMode() > 0 ? "Match beenden" : "Spiel abbrechen");
+        ? t(nextRoundAvailable ? "oth.next" : "oth.new")
+        : t(getMatchMode() > 0 ? "oth.endMatch" : "oth.cancel");
     startBtn.textContent = actionLabel;
-    if (mobileGameAction) mobileGameAction.textContent = actionLabel;
+    startBtn.dataset.matchAbort = String(!gameOver);
+    if (mobileGameAction) { mobileGameAction.textContent = actionLabel; mobileGameAction.dataset.matchAbort = String(!gameOver); }
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
         window.setOthelloMatchSettingsLocked(!gameOver || nextRoundAvailable);
     }
@@ -674,7 +702,7 @@ function showSavedPreview(saved) {
     adaptSpeedIndex = saved.settings.adaptSpeedIndex;
     matchModeIndex = saved.settings.matchModeIndex;
     botType = saved.settings.botType === "manual" ? "manual" : "adaptive";
-    settingsModeButton.textContent = vsComputer ? "1 Spieler" : "2 Spieler";
+    settingsModeButton.textContent = t(vsComputer ? "oth.one" : "oth.two");
     updateBotLevelUI();
     updateMatchModeUI();
 
@@ -695,7 +723,7 @@ function showSavedPreview(saved) {
     document.body.classList.remove("game-active");
     updateSavedPreviewPresentation(saved);
     updateScore();
-    statusEl.textContent = saved.status || `${getColorLabel(currentPlayer)} am Zug – ${getPlayerLabel(currentPlayer)}`;
+    updateStatusFromState(saved);
     updateMatchInfo();
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
         window.setOthelloMatchSettingsLocked(true);
@@ -849,8 +877,8 @@ function updateScoreLabels() {
     scorePlayer1Card.classList.toggle("score-white", playerOneColor === "white");
     scorePlayer2Card.classList.toggle("score-black", playerTwoColor === "black");
     scorePlayer2Card.classList.toggle("score-white", playerTwoColor === "white");
-    scorePlayer1Marker.setAttribute("aria-label", playerOneColor === "black" ? "Schwarzer Stein" : "Weißer Stein");
-    scorePlayer2Marker.setAttribute("aria-label", playerTwoColor === "black" ? "Schwarzer Stein" : "Weißer Stein");
+    scorePlayer1Marker.setAttribute("aria-label", t(playerOneColor === "black" ? "oth.blackPiece" : "oth.whitePiece"));
+    scorePlayer2Marker.setAttribute("aria-label", t(playerTwoColor === "black" ? "oth.blackPiece" : "oth.whitePiece"));
 }
 
 function continueTurnAfterTransition() {
@@ -901,11 +929,12 @@ function nextTurn() { // NEU: Zentrale Funktion für Spielerwechsel + Bot
             return;
         }
 
-        passMessage = `${getColorLabel(passedPlayer)} (${getPlayerLabel(passedPlayer)}) muss aussetzen`;
+        passMessage = t("oth.pass", { color: getColorLabel(passedPlayer), player: getPlayerLabel(passedPlayer) });
         currentPlayer = otherPlayer;
     }
 
     if (passMessage) {
+        statusEl.dataset.statusType = "pass";
         statusEl.textContent = passMessage;
         renderBoard();
         const token = gameToken;
@@ -986,13 +1015,13 @@ function endGame() {
     boardEl.classList.add("disabled");
     settingsPanel.classList.remove("disabled"); // WICHTIG: wieder freigeben
     modeBtn.classList.remove("disabled");
-    startBtn.textContent = "Jetzt spielen";
+    startBtn.textContent = t("oth.start");
 
     let black = board.flat().filter(cell => cell === "black").length;
     let white = board.flat().filter(cell => cell === "white").length;
     const roundWinnerColor = black > white ? "black" : white > black ? "white" : null;
-    const winnerParticipant = roundWinnerColor === playerOneColor ? "Spieler 1" : vsComputer ? "Bot" : "Spieler 2";
-    const winner = roundWinnerColor ? `${winnerParticipant} (${getColorLabel(roundWinnerColor)}) hat gewonnen` : "Unentschieden";
+    const winnerParticipant = roundWinnerColor === playerOneColor ? t("oth.player1") : vsComputer ? "Bot" : t("oth.player2");
+    const winner = roundWinnerColor ? t("oth.win", { player: winnerParticipant, color: getColorLabel(roundWinnerColor) }) : t("oth.draw");
     scorePlayer1Card.classList.toggle("winner", roundWinnerColor === playerOneColor);
     scorePlayer2Card.classList.toggle("winner", roundWinnerColor === otherColor(playerOneColor));
     if (window.othelloPlayerProfile && vsComputer && botType === "adaptive") {
@@ -1009,18 +1038,22 @@ function endGame() {
         matchRound += 1;
         updateScore();
         updateMatchInfo();
-        statusEl.textContent = `Runde beendet: ${winner}`;
-        startBtn.textContent = "Nächste Runde";
-        if (mobileGameAction) mobileGameAction.textContent = "Nächste Runde";
+        statusEl.dataset.statusType = "result";
+        statusEl.textContent = t("oth.roundEnded", { winner });
+        startBtn.textContent = t("oth.next");
+        startBtn.dataset.matchAbort = "false";
+        if (mobileGameAction) { mobileGameAction.textContent = t("oth.next"); mobileGameAction.dataset.matchAbort = "false"; }
         if (typeof window.setOthelloMatchSettingsLocked === "function") {
             window.setOthelloMatchSettingsLocked(true);
         }
         saveCurrentGame();
         return;
     }
-    statusEl.textContent = `${winner} · ${black}:${white}`;
-    startBtn.textContent = "Neues Spiel";
-    if (mobileGameAction) mobileGameAction.textContent = "Neues Spiel";
+    statusEl.dataset.statusType = "result";
+    statusEl.textContent = t("oth.result", { winner, black, white });
+    startBtn.textContent = t("oth.new");
+    startBtn.dataset.matchAbort = "false";
+    if (mobileGameAction) { mobileGameAction.textContent = t("oth.new"); mobileGameAction.dataset.matchAbort = "false"; }
     if (typeof window.setOthelloMatchSettingsLocked === "function") {
         window.setOthelloMatchSettingsLocked(false);
     }
@@ -1127,6 +1160,33 @@ updateResumeAction();
 const savedOthello = OthelloStorage.load();
 const returnedFromGuide = new URLSearchParams(window.location.search).get("guide") === "1";
 if (isValidSavedState(savedOthello)) {
-    if (returnedFromGuide || savedOthello.gameOver) restoreSavedGame(savedOthello);
+    if (!returnedFromGuide && savedOthello.gameOver) restoreSavedGame(savedOthello);
     else showSavedPreview(savedOthello);
 }
+
+function updateOthelloLanguage() {
+    window.AndisI18n.apply();
+    document.getElementById("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+    const buttons = [settingsModeButton, settingsMatchButton, settingsBotLevelButton, settingsAdaptSpeedButton];
+    const disabled = buttons.map(button => button.disabled);
+    settingsModeButton.textContent = t(vsComputer ? "oth.one" : "oth.two");
+    updateBotLevelUI();
+    updateMatchModeUI();
+    buttons.forEach((button, index) => { button.disabled = disabled[index]; button.classList.toggle("button-disabled", disabled[index]); });
+    updateMatchInfo();
+    updateScoreLabels();
+    updateSavedPreviewPresentation(savedPreviewState);
+    updateStatusFromState(savedPreviewState);
+    if (gameStarted && !gameOver) {
+        startBtn.textContent = t(getMatchMode() > 0 ? "oth.endMatch" : "oth.cancel");
+        startBtn.dataset.matchAbort = "true";
+        if (mobileGameAction) { mobileGameAction.textContent = t("oth.cancel"); mobileGameAction.dataset.matchAbort = "true"; }
+    } else if (gameOver) {
+        const key = matchInProgress && getMatchMode() > 0 ? "oth.next" : "oth.new";
+        startBtn.textContent = t(key); startBtn.dataset.matchAbort = "false";
+        if (mobileGameAction) { mobileGameAction.textContent = t(key); mobileGameAction.dataset.matchAbort = "false"; }
+    } else updateResumeAction();
+    normalizeFullscreenLabel();
+}
+window.addEventListener("foundry:languagechange", updateOthelloLanguage);
+updateOthelloLanguage();

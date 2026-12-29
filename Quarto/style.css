@@ -186,10 +186,10 @@ main { padding: 12px 0 18px; }
 .piece-button.selection-player-2.keyboard-focus, .board-cell.place-player-2.keyboard-focus { outline-color: var(--quarto-gold); }
 .board-cell.win { box-shadow: 0 0 16px rgba(213,169,94,.8); border-color: var(--quarto-gold); }
 .board.board-disabled { pointer-events: none; opacity: .45; filter: grayscale(35%); }
-body.game-page.game-quarto.foundry-design .game-area.is-locked .piece-panel { opacity: .43; filter: saturate(.55); pointer-events: none; }
+body.game-page.game-quarto.foundry-design .game-area.is-locked .piece-panel { opacity: var(--preview-opacity); filter: saturate(var(--preview-saturation)); pointer-events: none; }
 body.game-page.game-quarto.foundry-design .game-area.is-locked .piece-button:disabled { opacity: 1 !important; }
 body.game-page.game-quarto.foundry-design .board-wrapper.foundry-preview-shell.is-locked { opacity: 1 !important; filter: none !important; pointer-events: none; }
-body.game-page.game-quarto.foundry-design .board-wrapper.foundry-preview-shell.is-locked .board { opacity: .43; filter: saturate(.55); }
+body.game-page.game-quarto.foundry-design .board-wrapper.foundry-preview-shell.is-locked .board { opacity: var(--preview-opacity); filter: saturate(var(--preview-saturation)); }
 .board-cell .piece-shape { width: 58%; height: auto; }
 .board-cell .piece-shape.short { width: 55%; height: auto; }
 .board-cell .piece-shape.tall { width: 82%; height: auto; }
@@ -641,3 +641,31 @@ body.game-page.game-quarto.foundry-design .setup-screen .game-actions .primary-b
 body.game-page.game-quarto.foundry-design .game-screen-header .fullscreen-toggle { color: #d7dfeb; }
 body.game-page.game-quarto.foundry-design .game-screen-header .fullscreen-toggle:hover,
 body.game-page.game-quarto.foundry-design .game-screen-header .fullscreen-toggle:focus-visible { background: transparent; box-shadow: none; color: #d7dfeb; }
+.game-quarto .language-select { color: var(--text-main); background: #171d2b; border: 1px solid #495268; border-radius: 4px; padding: 2px 4px; font: inherit; }
+.game-quarto .language-select:focus-visible { outline: 2px solid #90b8ff; outline-offset: 2px; }
+
+/* Keep the mobile piece list scrollable with a quieter native scrollbar. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 700px) {
+    body.game-quarto.mobile-prototype .piece-pool {
+        scrollbar-width: thin;
+        scrollbar-color: #536176 #171b24;
+    }
+    body.game-quarto.mobile-prototype .piece-pool:hover,
+    body.game-quarto.mobile-prototype .piece-pool:focus-within {
+        scrollbar-color: #718198 #171b24;
+    }
+    @supports not (scrollbar-color: auto) {
+        body.game-quarto.mobile-prototype .piece-pool::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        body.game-quarto.mobile-prototype .piece-pool::-webkit-scrollbar-track {
+            background: #171b24;
+            border-radius: 6px;
+        }
+        body.game-quarto.mobile-prototype .piece-pool::-webkit-scrollbar-thumb {
+            background: #536176;
+            border-radius: 6px;
+        }
+    }
+}

@@ -87,6 +87,18 @@ Es folgt `../AGENTS.md` sowie den gemeinsamen Regeln fuer neue Spiele.
 
 ## Bedienung und Pruefung
 
+- Abalone unterstuetzt Deutsch und Englisch ueber die gemeinsame Sprachverwaltung
+  `../Shared/i18n.js`. Die Sprachauswahl liegt im Zahnradmenue und wird unter
+  einem gemeinsamen LocalStorage-Schluessel gespeichert. Ohne gespeicherte
+  Auswahl wird die Browsersprache verwendet, fuer nicht unterstuetzte Sprachen
+  und fehlende Texte Englisch. Gemeinsame Texte liegen unter `../Shared/locales/`,
+  Abalone-Texte unter `locales/`. Die Anleitungen liegen in `Anleitung.html`
+  und `Anleitung-en.html` und muessen inhaltlich synchron gehalten werden.
+- Ein Sprachwechsel waehrend einer Partie aktualisiert die Darstellung ohne
+  den Spielzustand oder die Spielspeicherung zu veraendern. Abbruchbuttons
+  kennzeichnen ihren Zustand mit `data-match-abort`, damit die gemeinsame
+  Bestaetigung nicht von einer uebersetzten Beschriftung abhaengt.
+- Sprachtests: `node Tests/Abalone/i18n-regression.cjs` vom Projektwurzelordner.
 - Maus/Touch: eigene Kugeln waehlen; legale Ziele am Brett markieren und anklicken.
 - Gruppenbewegung, Broadside und Sumito gemaess klassischem Regelwerk.
 - Tastatur: Pfeile ueberspringen nicht bedienbare Felder; Enter/Leertaste waehlen

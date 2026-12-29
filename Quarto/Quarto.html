@@ -8,11 +8,12 @@
     <link rel="stylesheet" href="../theme.css?v=20260904-2" />
     <link rel="stylesheet" href="../Shared/savedGameNotice.css" />
     <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry" />
+    <link rel="stylesheet" href="../Shared/quickControls.css">
 </head>
 <body class="game-page game-quarto foundry-design" data-mobile-orientation="both" data-adaptive-bot="QuartoAdaptiveBot" data-game-storage="QuartoStorage" data-profile-core="QuartoAICore" data-profile-ui="updateQuartoAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-quarto-adaptive andis-game-foundry-quarto-player-profile">
-    <button id="backIcon" class="secondary-button" type="button">Men&#252;</button>
-    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Quarto">Anleitung</a>
-    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+    <button id="backIcon" data-i18n="q.menu" class="secondary-button" type="button">Men&#252;</button>
+    <a id="helpIcon" data-i18n="q.help" data-i18n-aria="q.helpLabel" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Quarto">Anleitung</a>
+    <button id="settingsToggle" data-i18n-aria="settings.title" data-i18n-title="settings.title" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">⚙</button>
     <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">🔊</span>
 
         <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
@@ -20,46 +21,46 @@
 
             <div class="settings foundry-settings-card">
                 <div class="cycle-group setting-row">
-                    <span class="label">Spieler:</span>
+                    <span class="label" data-i18n="q.players">Spieler</span>
                     <button id="modeButton" class="cycle-button" type="button">1 Spieler</button>
                 </div>
 
                 <div class="cycle-group setting-row">
-                    <span class="label">Match:</span>
+                    <span class="label" data-i18n="q.match">Match</span>
                     <button id="matchButton" class="cycle-button" type="button">Einzelrunde</button>
                 </div>
 
                 <div class="opponent-pair setting-row" id="rowOpponent">
                     <div class="cycle-group">
-                        <span class="label">Gegner:</span>
+                        <span class="label" data-i18n="q.opponent">Gegner</span>
                         <button id="botLevelButton" class="cycle-button" type="button">Anfänger</button>
                     </div>
                     <div class="cycle-group">
-                        <span class="label">Anpassung:</span>
-                        <button id="adaptiveButton" class="cycle-button adaptive-speed-control" type="button" disabled aria-label="Anpassungsgeschwindigkeit">—</button>
+                        <span class="label" data-i18n="q.adjustment">Anpassung</span>
+                        <button id="adaptiveButton" class="cycle-button adaptive-speed-control" type="button" disabled aria-label="Anpassungsgeschwindigkeit" data-i18n-aria="q.speedLabel">—</button>
                     </div>
                 </div>
 
             </div>
         <div class="game-actions">
+            <button id="resumeSavedButton" data-i18n="q.resume" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
             <button id="startButton" class="primary-button" type="button">Jetzt spielen</button>
-            <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-            <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-                <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" title="Weitere Einstellungen">⚙</button>
+            <div class="landscape-setup-tools" aria-label="Weitere Einstellungen" data-i18n-aria="q.more">
+                <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Weitere Einstellungen" data-i18n-aria="q.more" title="Weitere Einstellungen" data-i18n-title="q.more">⚙</button>
             </div>
         </div>
-        <div id="setupBoardPreview" class="setup-board-preview" aria-label="Spielbrett und Steineauswahl in der Vorschau"></div>
+        <div id="setupBoardPreview" class="setup-board-preview" aria-label="Spielbrett und Steineauswahl in der Vorschau" data-i18n-aria="q.previewArea"></div>
         </section>
         <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
         <section id="extraSettings" class="extra-settings" hidden>
-            <h2>Einstellungen</h2>
+            <h2 data-i18n="settings.title">Einstellungen</h2>
             <button id="settingsSound" class="settings-action" type="button">🔊 Sound an</button>
-            <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
+            <button id="settingsClose" data-i18n="settings.close" class="settings-action settings-close" type="button">Schließen</button>
         </section>
 
         <section id="gameScreen" class="screen game-screen" hidden aria-live="polite">
-        <div class="game-screen-header" aria-label="Spielsteuerung">
-            <button id="mobileSettingsBack" class="mobile-settings-back" type="button" aria-label="Zurück zu den Spieleinstellungen">← Zurück</button>
+        <div class="game-screen-header" aria-label="Spielsteuerung" data-i18n-aria="q.controls">
+            <button id="mobileSettingsBack" data-i18n="q.back" data-i18n-aria="q.backLabel" class="mobile-settings-back" type="button" aria-label="Zurück zu den Spieleinstellungen">← Zurück</button>
             <h1 class="game-title">Quarto</h1>
             <div class="game-screen-controls">
                 <button id="fullscreenToggle" class="secondary-button fullscreen-toggle" type="button" aria-label="Vollbild aktivieren">⛶ Vollbild</button>
@@ -70,7 +71,7 @@
             <section class="status-panel foundry-info-card foundry-game-badge" aria-live="polite">
                 <div id="statusText" class="status-text">Spiel starten</div>
                 <div id="matchLine" class="match-line">Einzelrunde</div>
-                <div class="scoreboard" aria-label="Punktestand">
+                <div class="scoreboard" aria-label="Punktestand" data-i18n-aria="q.score">
                     <div class="score score-player foundry-player-score">
                         <span id="scorePlayer1Label" class="score-label">Spieler 1</span>
                     </div>
@@ -81,8 +82,8 @@
                 </div>
                 <div id="adaptivePanel" class="adaptive-panel" aria-live="polite">
                     <div class="adaptive-strength-row">
-                        <span>Adaptive Stärke</span>
-                        <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Stärke" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
+                        <span data-i18n="q.strength">Adaptive Stärke</span>
+                        <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Stärke" data-i18n-aria="q.strength" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35">
                             <span id="adaptiveStrengthFill" class="adaptive-strength-fill"></span>
                         </div>
                         <strong id="adaptiveStrengthValue">35%</strong>
@@ -92,15 +93,15 @@
 
             <section class="game-area">
                 <div class="piece-panel">
-                    <div id="piecePool" class="piece-pool" aria-label="Verfügbare Quarto-Spielsteine"></div>
+                    <div id="piecePool" class="piece-pool" aria-label="Verfügbare Quarto-Spielsteine" data-i18n-aria="q.pool"></div>
                 </div>
 
                 <div class="board-wrapper foundry-preview-shell" data-preview-label="Vorschau: gespeichertes Spiel">
-                    <div id="board" class="board" role="grid" aria-label="Quarto-Spielbrett"></div>
+                    <div id="board" class="board" role="grid" aria-label="Quarto-Spielbrett" data-i18n-aria="q.board"></div>
                 </div>
             </section>
 
-            <div class="mobile-game-actions" aria-label="Spielaktionen">
+            <div class="mobile-game-actions" aria-label="Spielaktionen" data-i18n-aria="q.actions">
                 <button id="mobileGameAction" class="primary-button" type="button">Spiel abbrechen</button>
             </div>
 
@@ -108,9 +109,9 @@
 
         </section>
 
-        <footer class="footer">Andis Game Foundry | Quarto | by Andreas Rollinger | 2026.12.23</footer>
+        <footer class="footer">Andis Game Foundry | Quarto | by Andreas Rollinger | 2026.12.29</footer>
 
-    <script src="../Shared/soundManager.js?v=20261120-1"></script>
+    <script src="../Shared/i18n.js"></script><script src="../Shared/locales/de.js"></script><script src="../Shared/locales/en.js"></script><script src="locales/de.js"></script><script src="locales/en.js"></script><script src="../Shared/soundManager.js?v=20261120-1"></script>
     <script src="../Shared/difficultyCore.js?v=20260902-4"></script>
     <script src="settings.js?v=20260904-2"></script>
     <script src="aiCore.js?v=20260904-3"></script>
@@ -138,5 +139,6 @@
             }, 100);
         });
     </script>
+    <script src="../Shared/quickControls.js"></script>
 </body>
 </html>

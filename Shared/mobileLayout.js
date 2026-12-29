@@ -86,8 +86,8 @@
                 for (const item of buttons) {
                     const control = item.button;
                     if (item.mobileOnly) control.hidden = !isMobile();
-                    control.textContent = active ? "Vollbild aus" : "Vollbild";
-                    control.setAttribute("aria-label", active ? "Vollbild verlassen" : "Vollbild aktivieren");
+                    control.textContent = window.AndisI18n ? window.AndisI18n.t(active ? "fullscreen.exit" : "fullscreen.enter") : active ? "Vollbild aus" : "Vollbild";
+                    control.setAttribute("aria-label", window.AndisI18n ? window.AndisI18n.t(active ? "fullscreen.exitLabel" : "fullscreen.enterLabel") : active ? "Vollbild verlassen" : "Vollbild aktivieren");
                     control.setAttribute("aria-pressed", String(active));
                 }
             }
@@ -105,6 +105,7 @@
             });
             window.addEventListener("resize", update, { passive: true });
             window.addEventListener("orientationchange", update, { passive: true });
+            window.addEventListener("foundry:languagechange", update);
 
             const controller = {
                 addButton,

@@ -72,20 +72,8 @@
         applyClose();
     });
 
-    const soundButton = document.getElementById("settingsSound");
+    document.getElementById("settingsSound")?.remove();
     document.getElementById("setupExtraSettingsToggle")?.addEventListener("click", () => toggle.click());
-    const updateSound = () => {
-        if (!soundButton) return;
-        const muted = Boolean(window.AndisSound?.muted);
-        soundButton.textContent = muted ? "🔇 Sound aus" : "🔊 Sound an";
-        soundButton.setAttribute("aria-pressed", String(muted));
-    };
-    soundButton?.addEventListener("click", () => {
-        window.AndisSound?.toggle();
-        window.AndisSound?.playUiClick?.();
-        updateSound();
-    });
-    updateSound();
 
     // Gemeinsamer Löschdialog für alle Spiele. Die jeweilige Seite liefert nur
     // den Namen ihres Storage-Moduls über data-game-storage.
@@ -129,16 +117,32 @@
         <button id="deleteConfirmButton" class="settings-action danger" type="button">Ja, löschen</button></div>`;
     closeButton?.before(confirmPanel);
 
+    if (window.AndisI18n) {
+        const i18n = window.AndisI18n;
+        const refreshLanguage = () => {
+            deleteButton.textContent = i18n.t("settings.delete");
+            choicePanel.querySelector("p").textContent = i18n.t("settings.deleteQuestion");
+            const player = choicePanel.querySelector('[data-delete-kind="player"]');
+            if (player) player.textContent = i18n.t("settings.playerValues");
+            choicePanel.querySelector('[data-delete-kind="state"]').textContent = i18n.t("settings.savedGames");
+            document.getElementById("deleteCancel").textContent = i18n.t("settings.cancel");
+            document.getElementById("deleteConfirmCancel").textContent = i18n.t("settings.cancel");
+            document.getElementById("deleteConfirmButton").textContent = i18n.t("settings.confirmDelete");
+            if (confirmPanel.dataset.deleteKind) document.getElementById("deleteConfirmText").textContent = i18n.t(confirmPanel.dataset.deleteKind === "player" ? "settings.deletePlayersQuestion" : "settings.deleteGamesQuestion");
+            i18n.apply();
+        };
+        window.addEventListener("foundry:languagechange", refreshLanguage);
+        refreshLanguage();
+    }
+
     const resetDeleteFlow = () => {
         choicePanel.hidden = true;
         confirmPanel.hidden = true;
         deleteButton.hidden = false;
-        if (soundButton) soundButton.hidden = false;
         if (closeButton) closeButton.hidden = false;
     };
     const showDeleteChoices = () => {
         deleteButton.hidden = true;
-        if (soundButton) soundButton.hidden = true;
         if (closeButton) closeButton.hidden = true;
         choicePanel.hidden = false;
         confirmPanel.hidden = true;
@@ -175,8 +179,8 @@
         }
         const kind = button.dataset.deleteKind;
         document.getElementById("deleteConfirmText").textContent = kind === "player"
-            ? "Spielerwerte wirklich löschen?"
-            : "Spielstände wirklich löschen?";
+            ? (window.AndisI18n?.t("settings.deletePlayersQuestion") || "Spielerwerte wirklich löschen?")
+            : (window.AndisI18n?.t("settings.deleteGamesQuestion") || "Spielstände wirklich löschen?");
         choicePanel.hidden = true;
         confirmPanel.hidden = false;
         confirmPanel.dataset.deleteKind = kind;
@@ -193,17 +197,17 @@
         close();
         if (kind === "player") {
             if (!resetPlayerValues()) {
-                window.AndisSavedGameNotice?.show?.("Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
+                window.AndisSavedGameNotice?.show?.(window.AndisI18n?.t("settings.deleteFailed") || "Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
                 return;
             }
-            window.AndisSavedGameNotice?.show?.("Spielerwerte gelöscht");
+            window.AndisSavedGameNotice?.show?.(window.AndisI18n?.t("settings.playersDeleted") || "Spielerwerte gelöscht");
             return;
         }
         if (storage?.discard?.() !== true) {
-            window.AndisSavedGameNotice?.show?.("Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
+            window.AndisSavedGameNotice?.show?.(window.AndisI18n?.t("settings.deleteFailed") || "Löschen fehlgeschlagen. Bitte erneut versuchen.", 3000);
             return;
         }
-        window.AndisSavedGameNotice?.show?.("Spielstände gelöscht", 1000, () => window.location.reload());
+        window.AndisSavedGameNotice?.show?.(window.AndisI18n?.t("settings.gamesDeleted") || "Spielstände gelöscht", 1000, () => window.location.reload());
     });
     closeButton?.addEventListener("click", playClick);
 })();

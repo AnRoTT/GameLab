@@ -14,5 +14,10 @@ handelnden Spielers reduziert.
 
 ## Prüfung bei Änderungen
 
+- Deutsch und Englisch verwenden `../Shared/i18n.js` und die gemeinsame
+  Sprachwahl. Spieltexte liegen unter `locales/`; beide Anleitungen sind
+  bei Regel- und Bedienungsänderungen synchron zu halten.
+- Sprachwechsel erhält Auswahl, Brett, Gewinnlinie und Bot-Timer. Abbruchbuttons
+  verwenden `data-match-abort`. Sprachtest: `../../Tests/Shared/quarto-i18n-regression.cjs`.
 - Auswahl und Platzierung einschließlich verbleibender Steine, Spielende,
   Wiederaufnahme und ungültiger Bot-Timer gemeinsam betrachten.

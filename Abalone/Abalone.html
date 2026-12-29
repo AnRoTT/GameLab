@@ -9,28 +9,29 @@
     <link rel="stylesheet" href="../Shared/foundry-design.css?v=20261223-adaptive-foundry">
     <link rel="stylesheet" href="mobile-board-layout.css?v=20261218-mobile-split-central">
     <link rel="stylesheet" href="../Shared/savedGameNotice.css">
+    <link rel="stylesheet" href="../Shared/quickControls.css">
 </head>
 <body class="game-page game-abalone foundry-design" data-mobile-orientation="both" data-game-storage="AbaloneStorage" data-adaptive-bot="AbaloneAdaptiveBot" data-profile-ui="updateAbaloneAdaptiveStrengthUI" data-player-storage-keys="andis-game-foundry-abalone-adaptive-v1 andis-game-foundry-abalone-player-profile-v1">
-    <a id="helpIcon" class="help-button" href="Anleitung.html" aria-label="Kurzanleitung zu Abalone">Anleitung</a>
-    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+    <a id="helpIcon" class="help-button" href="Anleitung.html" data-i18n="ab.help" data-i18n-aria="ab.helpLabel" aria-label="Kurzanleitung zu Abalone">Anleitung</a>
+    <button id="settingsToggle" class="secondary-button" type="button" aria-expanded="false" aria-controls="extraSettings" data-i18n-aria="settings.title" data-i18n-title="settings.title" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
     <span id="soundToggle" role="status" aria-live="polite" aria-label="Ton eingeschaltet">??</span>
-    <button id="backIcon" class="secondary-button" type="button" style="display:none">Menü</button>
+    <button id="backIcon" class="secondary-button" type="button" style="display:none" data-i18n="ab.menu">Menü</button>
 
     <main class="app">
         <div class="desktop-stage">
             <section id="setupScreen" class="screen setup-screen" aria-labelledby="setupTitle">
                 <h1 id="setupTitle" class="game-title">Abalone</h1>
                 <div class="settings foundry-settings-card">
-                    <div class="setting-row"><span>Spieler</span><button id="modeButton" class="setting-value" type="button">2 Spieler</button></div>
-                    <div class="setting-row"><span>Match</span><button id="matchButton" class="setting-value" type="button">Einzelrunde</button></div>
-                    <div class="setting-row"><span>Gegner</span><button id="botLevelButton" class="setting-value cycle-button" type="button" disabled>Anfänger</button></div>
-                    <div class="setting-row"><span>Anpassung</span><button id="adaptiveSpeedButton" class="setting-value" type="button" disabled>Folgt später</button></div>
+                    <div class="setting-row"><span data-i18n="ab.players">Spieler</span><button id="modeButton" class="setting-value" type="button">2 Spieler</button></div>
+                    <div class="setting-row"><span data-i18n="ab.match">Match</span><button id="matchButton" class="setting-value" type="button">Einzelrunde</button></div>
+                    <div class="setting-row"><span data-i18n="ab.opponent">Gegner</span><button id="botLevelButton" class="setting-value cycle-button" type="button" disabled>Anfänger</button></div>
+                    <div class="setting-row"><span data-i18n="ab.adjustment">Anpassung</span><button id="adaptiveSpeedButton" class="setting-value" type="button" disabled>Folgt später</button></div>
                 </div>
                 <div class="game-actions">
+                    <button id="resumeSavedButton" class="primary-button" type="button" hidden data-i18n="ab.resume">Spiel fortsetzen</button>
                     <button id="startButton" class="primary-button" type="button">Jetzt spielen</button>
-                    <button id="resumeSavedButton" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
-                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen">
-                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen">&#9881;</button>
+                    <div class="landscape-setup-tools" aria-label="Weitere Einstellungen" data-i18n-aria="ab.moreSettings">
+                        <button id="setupExtraSettingsToggle" class="secondary-button setup-extra-settings-button" type="button" aria-label="Einstellungen" title="Einstellungen" data-i18n-aria="settings.title" data-i18n-title="settings.title">&#9881;</button>
                     </div>
                 </div>
             </section>
@@ -49,14 +50,14 @@
                             <div id="scorePlayer1" class="score score-player score-black foundry-player-score" role="group">
                                 <i class="score-marker" aria-hidden="true"></i><span id="labelPlayer1">Spieler 1</span><b id="countPlayer1">14</b>
                             </div>
-                            <div id="matchScore" class="match-score" aria-label="Matchstand nach Spielerreihenfolge" hidden><b id="matchWins" aria-label="Spieler 1 zu Spieler 2">0 : 0</b></div>
+                            <div id="matchScore" class="match-score" aria-label="Matchstand nach Spielerreihenfolge" data-i18n-aria="ab.matchOrder" hidden><b id="matchWins" aria-label="Spieler 1 zu Spieler 2">0 : 0</b></div>
                             <div id="scorePlayer2" class="score score-player score-white foundry-player-score" role="group">
                                 <i class="score-marker" aria-hidden="true"></i><span id="labelPlayer2">Spieler 2</span><b id="countPlayer2">14</b>
                             </div>
                         </div>
                         <div id="adaptivePanel" class="adaptive-panel" aria-live="polite" aria-hidden="true">
                             <div class="adaptive-strength-row">
-                                <span>Adaptive Spielstärke</span>
+                                <span data-i18n="ab.strength">Adaptive Spielstärke</span>
                                 <div id="adaptiveStrengthTrack" class="adaptive-strength-track foundry-adaptive-track" role="progressbar" aria-label="Adaptive Spielstärke" aria-valuemin="10" aria-valuemax="100" aria-valuenow="35"><span id="adaptiveStrengthFill"></span></div>
                                 <strong id="adaptiveStrengthValue">—</strong>
                             </div>
@@ -76,18 +77,23 @@
                     <div id="board" class="holes" role="grid" tabindex="-1" aria-label="Abalone-Spielbrett" aria-disabled="true"></div>
                 </div>
             </section>
-            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="Spielbrett"></div>
+            <div id="mobileBoardStage" class="mobile-board-stage" aria-label="Spielbrett" data-i18n-aria="ab.board"></div>
         </div>
     </main>
 
     <div id="settingsBackdrop" class="settings-backdrop" hidden></div>
-    <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen">
-        <h2>Einstellungen</h2>
+    <section id="extraSettings" class="extra-settings" hidden aria-label="Einstellungen" data-i18n-aria="settings.title">
+        <h2 data-i18n="settings.title">Einstellungen</h2>
         <button id="settingsSound" class="settings-action" type="button">Sound an/aus</button>
-        <button id="settingsClose" class="settings-action settings-close" type="button">Schließen</button>
+        <button id="settingsClose" class="settings-action settings-close" type="button" data-i18n="settings.close">Schließen</button>
     </section>
-    <footer class="footer">Andis Game Foundry | Abalone | by Andreas Rollinger | 2026.12.23</footer>
+    <footer class="footer">Andis Game Foundry | Abalone | by Andreas Rollinger | 2026.12.29</footer>
 
+    <script src="../Shared/i18n.js"></script>
+    <script src="../Shared/locales/de.js"></script>
+    <script src="../Shared/locales/en.js"></script>
+    <script src="locales/de.js"></script>
+    <script src="locales/en.js"></script>
     <script src="../Shared/soundManager.js"></script>
     <script src="../Shared/difficultyCore.js"></script>
     <script src="../Shared/botTiming.js"></script>
@@ -105,5 +111,6 @@
     <script src="../Shared/settingsMenu.js"></script>
     <script src="../Shared/buttonOverflow.js"></script>
     <script>document.getElementById('backIcon').style.display = new URLSearchParams(location.search).get('menu') === '1' ? 'inline-flex' : 'none';</script>
+    <script src="../Shared/quickControls.js"></script>
 </body>
 </html>

@@ -9,8 +9,8 @@
 }
 
 .mobile-prototype.mobile-board-split .board-shell.is-locked {
-    opacity: .48 !important;
-    filter: grayscale(55%) saturate(.55) drop-shadow(0 12px 14px rgba(0, 0, 0, .35));
+    opacity: var(--preview-opacity, .60) !important;
+    filter: grayscale(35%) saturate(var(--preview-saturation, .75)) drop-shadow(0 12px 14px rgba(0, 0, 0, .35));
     pointer-events: none;
 }
 

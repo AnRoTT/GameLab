@@ -1,5 +1,6 @@
 (function () {
     "use strict";
+    const t = (key, values) => window.AndisI18n.t(key, values);
     const core = window.DeutscheDameAICore, manualBot = window.DeutscheDameManualBot, adaptiveBot = window.DeutscheDameAdaptiveBot;
     const $ = id => document.getElementById(id);
     const setup = $("setupScreen"), game = $("gameScreen"), board = $("board"), mobileGameAction = $("mobileGameAction"), backIcon = $("backIcon"), mobileSettingsBack = $("backSetup");
@@ -88,27 +89,28 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
             resumeSavedButton.setAttribute("aria-hidden", String(!resumable));
         }
         const roundEnded = Boolean(state && (state.winner || state.draw));
+        $("start").dataset.matchAbort = String(Boolean(state && !roundEnded));
         $("start").textContent = state && !roundEnded
-            ? "Spiel abbrechen"
+            ? t("dd.cancel")
             : finishedRound
-                ? "Neue Runde"
+                ? t("dd.next")
                 : roundEnded
-                ? "Neues Spiel"
-                : resumable ? "Neues Spiel" : "Jetzt spielen";
+                ? t("dd.new")
+                : resumable ? t("dd.new") : t("dd.start");
         return resumable;
     }
 
     function playMoveSound() { window.AndisSound?.playSmallChipDrop?.(0.18); }
     function playUiSound() { window.AndisSound?.playUiClick?.(0.22); }
-    function playerName(player, displayMode = mode) { return player === 2 && displayMode === "bot" ? "Bot" : `Spieler ${player}`; }
+    function playerName(player, displayMode = mode) { return player === 2 && displayMode === "bot" ? "Bot" : t("dd.player", { number: player }); }
     function whitePlayerForRound(round = matchRound, match = matchSelect.value) { return match === "match" && round % 2 === 0 ? 2 : 1; }
     function colorForPlayer(player, round = matchRound, match = matchSelect.value) { return player === whitePlayerForRound(round, match) ? "white" : "black"; }
-    function colorLabel(player, round = matchRound, match = matchSelect.value) { return colorForPlayer(player, round, match) === "white" ? "Weiß" : "Schwarz"; }
+    function colorLabel(player, round = matchRound, match = matchSelect.value) { return t(colorForPlayer(player, round, match) === "white" ? "dd.white" : "dd.black"); }
     function playerLabel(player, round = matchRound, match = matchSelect.value, displayMode = mode) { return `${playerName(player, displayMode)} (${colorLabel(player, round, match)})`; }
     function displayRoundForState(value = state, round = matchRound, running = matchRunning) { return value && (value.winner || value.draw) && running ? Math.max(1, round - 1) : round; }
     function updateMatchUI() {
         const active = matchSelect.value === "match";
-        matchButton.textContent = active ? "Abwechselnd" : "Einzelrunde";
+        matchButton.textContent = t(active ? "dd.alternating" : "dd.single");
         matchScore.textContent = `${matchWins[1]}:${matchWins[2]}`;
         matchScore.hidden = !active;
         document.querySelector(".foundry-game-badge .scoreboard")?.classList.toggle("has-match", active);
@@ -134,7 +136,7 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
             adaptivePanel.classList.toggle("active", active);
             adaptivePanel.setAttribute("aria-hidden", active ? "false" : "true");
         }
-        if (adaptiveStrengthTrack) { adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill)); adaptiveStrengthTrack.setAttribute("aria-label", `Adaptive Stärke ${skill} von 100`); }
+        if (adaptiveStrengthTrack) { adaptiveStrengthTrack.setAttribute("aria-valuenow", String(skill)); adaptiveStrengthTrack.setAttribute("aria-label", t("dd.strengthValue", { skill })); }
         if (adaptiveStrengthFill) {
             window.FoundryAdaptiveStrength.set(adaptiveStrengthFill, skill, shouldAnimate);
         }
@@ -227,9 +229,9 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
             cell.className = "cell " + (((Math.floor(i / 8) + i) % 2) ? "dark" : "light");
             const piece = displayState && displayState.board[i];
             const row = Math.floor(i / 8) + 1, column = (i % 8) + 1;
-            const pieceLabel = piece ? `, ${colorLabel(piece.player, displayRound, displayMatch) === "Weiß" ? "weißer" : "schwarzer"}${piece.king ? " Dame" : " Stein"}` : ", frei";
-            const stateLabel = sources.has(i) ? (selectedSource === i ? ", ausgewählt" : ", auswählbar") : targets.has(i) ? ", mögliches Zielfeld" : "";
-            cell.setAttribute("aria-label", `Feld ${row}, ${column}${pieceLabel}${stateLabel}`);
+            const pieceKey = piece ? (colorForPlayer(piece.player, displayRound, displayMatch) === "white" ? (piece.king ? "dd.whiteKing" : "dd.whiteMan") : (piece.king ? "dd.blackKing" : "dd.blackMan")) : "dd.free";
+            const stateKey = sources.has(i) ? (selectedSource === i ? "dd.selected" : "dd.selectable") : targets.has(i) ? "dd.destination" : null;
+            cell.setAttribute("aria-label", `${t("dd.field", { row, column })}, ${t(pieceKey)}${stateKey ? `, ${t(stateKey)}` : ""}`);
             cell.tabIndex = focusableSet.has(i) && i === keyboardIndex ? 0 : -1;
             if (keyboardActive && focusableSet.has(i) && i === keyboardIndex) cell.classList.add("keyboard-focus");
             if (targets.has(i)) cell.classList.add("target");
@@ -295,19 +297,19 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
         $("playerTwoScore").classList.toggle("score-black", playerTwoColor === "black");
         $("playerOneScore").setAttribute("aria-label", `${playerOneName}, ${colorLabel(1, displayRound, displayMatch)}`);
         $("playerTwoScore").setAttribute("aria-label", `${playerTwoName}, ${colorLabel(2, displayRound, displayMatch)}`);
-        $("playerOneScore").title = `${playerOneName} spielt ${colorLabel(1, displayRound, displayMatch)}`;
-        $("playerTwoScore").title = `${playerTwoName} spielt ${colorLabel(2, displayRound, displayMatch)}`;
+        $("playerOneScore").title = t("dd.plays", { name: playerOneName, color: colorLabel(1, displayRound, displayMatch) });
+        $("playerTwoScore").title = t("dd.plays", { name: playerTwoName, color: colorLabel(2, displayRound, displayMatch) });
         $("playerOneLabel").textContent = playerOneName;
         $("playerTwoLabel").textContent = playerTwoName;
         $("playerOneCount").textContent = String(displayState.board.filter(piece => piece && piece.player === 1).length);
         $("playerTwoCount").textContent = String(displayState.board.filter(piece => piece && piece.player === 2).length);
         $("playerOneScore").classList.toggle("winner", state?.winner === 1);
         $("playerTwoScore").classList.toggle("winner", state?.winner === 2);
-        $("matchLine").textContent = displayMatch === "match" ? `Abwechselnd · Runde ${displayRound}` : "Einzelrunde";
-        $("matchLine").title = displayMatch === "match" ? `${playerOneName} (${colorLabel(1, displayRound, displayMatch)}) · ${playerTwoName} (${colorLabel(2, displayRound, displayMatch)})` : "Einzelrunde";
+        $("matchLine").textContent = displayMatch === "match" ? t("dd.round", { round: displayRound }) : t("dd.single");
+        $("matchLine").title = displayMatch === "match" ? `${playerOneName} (${colorLabel(1, displayRound, displayMatch)}) · ${playerTwoName} (${colorLabel(2, displayRound, displayMatch)})` : t("dd.single");
         board.classList.toggle("is-locked", !state);
-        board.dataset.previewLabel = savedPreview ? "Vorschau: gespeichertes Spiel" : "Vorschau - Spiel noch nicht gestartet";
-        board.setAttribute("aria-label", savedPreview ? "Gespeicherte Spielstellung als gesperrte Vorschau" : state ? "Damebrett, aktive Partie" : "Damebrett Vorschau, Spiel noch nicht gestartet");
+        board.dataset.previewLabel = t(savedPreview ? "dd.previewSaved" : "dd.previewNew");
+        board.setAttribute("aria-label", t(savedPreview ? "dd.savedBoard" : state ? "dd.activeBoard" : "dd.previewBoard"));
         board.inert = !state;
         board.setAttribute("aria-disabled", String(!state));
         if (state) board.setAttribute("aria-describedby", "hint");
@@ -320,35 +322,40 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
         if (savedPreview) {
             const endedSavedRound = displayMatch === "match" && (savedPreview.state.winner || savedPreview.state.draw);
             $("status").textContent = endedSavedRound
-                ? `${savedPreview.state.winner ? `${playerLabel(savedPreview.state.winner, displayRound, displayMatch, displayMode)} gewinnt die Runde` : "Remis"} · Zwischenstand ${displayWins[1] || 0}:${displayWins[2] || 0}`
-                : "Gespeichertes Spiel - Vorschau";
-            $("hint").textContent = `${savedPreview.state.board.filter(Boolean).length} Steine auf dem Brett · ${playerLabel(savedPreview.state.currentPlayer, displayRound, displayMatch, displayMode)} ist am Zug`;
+                ? t("dd.matchResult", { result: savedPreview.state.winner ? t("dd.roundWin", { player: playerLabel(savedPreview.state.winner, displayRound, displayMatch, displayMode) }) : t("dd.draw"), one: displayWins[1] || 0, two: displayWins[2] || 0 })
+                : t("dd.savedPreview");
+            $("hint").textContent = t("dd.savedHint", { count: savedPreview.state.board.filter(Boolean).length, player: playerLabel(savedPreview.state.currentPlayer, displayRound, displayMatch, displayMode) });
         } else if (!state) {
-            $("status").textContent = "Startaufstellung - Vorschau";
-            $("hint").textContent = "Die Partie beginnt mit der deutschen Startaufstellung.";
+            $("status").textContent = t("dd.initialPreview");
+            $("hint").textContent = t("dd.initialHint");
         }
         const roundEnded = Boolean(state && (state.winner || state.draw));
         if (!savedPreview) {
             $("status").textContent = roundEnded && matchSelect.value === "match" && roundResultRecorded
-                ? `${state.winner ? `${playerLabel(state.winner, displayRound, displayMatch, displayMode)} gewinnt die Runde` : "Remis"} · Zwischenstand ${matchWins[1]}:${matchWins[2]}`
-                : state && state.winner ? `${playerLabel(state.winner, displayRound, displayMatch, displayMode)} gewinnt!` : state && state.draw ? "Remis" : state ? `${playerLabel(state.currentPlayer, displayRound, displayMatch, displayMode)} ist am Zug` : "Startaufstellung - Vorschau";
-            $("hint").textContent = pathPreview ? `Schlag: Feld ${pathPreview.from + 1} über Feld ${pathPreview.over + 1} nach Feld ${pathPreview.to + 1}.` : state && state.winner ? (state.endReason === "blockiert" ? "Der Gegner kann keinen legalen Zug mehr ausführen." : "Alle gegnerischen Steine wurden geschlagen.") : state && state.draw ? (state.drawReason === "wiederholung" ? "Dreifache Stellungswiederholung." : "25 vollständige Züge ohne Schlag oder Krönung.") : state && state.chainFrom !== null ? "Mehrfachschlag fortsetzen." : actions.some(action => action.type === "capture") ? "Schlagzwang: wähle einen Schlag." : state ? "Wähle einen Stein." : "Die Partie beginnt mit der deutschen Startaufstellung.";
+                ? t("dd.matchResult", { result: state.winner ? t("dd.roundWin", { player: playerLabel(state.winner, displayRound, displayMatch, displayMode) }) : t("dd.draw"), one: matchWins[1], two: matchWins[2] })
+                : state && state.winner ? t("dd.win", { player: playerLabel(state.winner, displayRound, displayMatch, displayMode) }) : state && state.draw ? t("dd.draw") : state ? t("dd.turn", { player: playerLabel(state.currentPlayer, displayRound, displayMatch, displayMode) }) : t("dd.initialPreview");
+            $("hint").textContent = pathPreview ? t("dd.capturePath", { from: pathPreview.from + 1, over: pathPreview.over + 1, to: pathPreview.to + 1 }) : state && state.winner ? t(state.endReason === "blockiert" ? "dd.blocked" : "dd.captured") : state && state.draw ? t(state.drawReason === "wiederholung" ? "dd.repetition" : "dd.noProgress") : state && state.chainFrom !== null ? t("dd.continueCapture") : actions.some(action => action.type === "capture") ? t("dd.mustCapture") : t(state ? "dd.choosePiece" : "dd.initialHint");
         }
         if (mobileGameAction) mobileGameAction.textContent = state && !state.winner && !state.draw
-            ? "Spiel abbrechen"
+            ? t("dd.cancel")
             : (roundEnded && matchRunning) || isFinishedSavedMatchRound(DeutscheDameStorage.load())
-                ? "Neue Runde"
-                : "Neues Spiel";
+                ? t("dd.next")
+                : t("dd.new");
+        if (mobileGameAction) mobileGameAction.dataset.matchAbort = String(Boolean(state && !state.winner && !state.draw));
+        $("abort").dataset.matchAbort = String(Boolean(state && !state.winner && !state.draw));
         board.classList.toggle("game-over", Boolean(state && (state.winner || state.draw)));
         const winnerColor = state?.winner ? colorForPlayer(state.winner, displayRound, displayMatch) : null;
         board.classList.toggle("winner-white", winnerColor === "white");
         board.classList.toggle("winner-black", winnerColor === "black");
         const playing = Boolean(state && !roundEnded);
         const hasSavedSetup = Boolean(savedPreviewState());
-        $("start").textContent = playing ? "Spiel abbrechen" : roundEnded ? (matchRunning ? "Neue Runde" : "Neues Spiel") : hasSavedSetup ? "Neues Spiel" : "Jetzt spielen";
+        $("start").textContent = t(playing ? "dd.cancel" : roundEnded ? (matchRunning ? "dd.next" : "dd.new") : hasSavedSetup ? "dd.new" : "dd.start");
+        $("start").dataset.matchAbort = String(playing);
         const computer = $("mode").value === "bot";
         const adaptive = $("botType").value === "adaptive";
-        $("botButton").textContent = !computer ? "2 Spieler lokal" : `Bot – ${adaptive ? "Adaptiv" : ({ 1: "Anfänger", 2: "Hobbyspieler", 3: "Vereinsspieler", 4: "Meister" }[$("botLevel").value] || "Anfänger")}`;
+        $("modeButton").textContent = t(computer ? "dd.one" : "dd.two");
+        $("botButton").textContent = !computer ? t("dd.local") : `Bot – ${t(adaptive ? "dd.adaptive" : ({ 1: "dd.beginner", 2: "dd.hobby", 3: "dd.club", 4: "dd.master" }[$("botLevel").value] || "dd.beginner"))}`;
+        $("adaptiveButton").textContent = computer && adaptive ? t(`dd.${$("adaptSpeed").value}`) : "-";
         const setupLocked = playing || hasSavedSetup;
         $("modeButton").disabled = setupLocked;
         matchButton.disabled = setupLocked;
@@ -375,7 +382,7 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
         botTimer = setTimeout(() => {
             if (currentToken !== token) return;
             botTimer = null;
-            if (!chosen) { state = core.evaluateOutcome(state); render(); if (state.winner || state.draw) finishRound(); else $("hint").textContent = "Der Bot konnte keinen Zug ausführen."; return; }
+            if (!chosen) { state = core.evaluateOutcome(state); render(); if (state.winner || state.draw) finishRound(); else $("hint").textContent = t("dd.botFailed"); return; }
             botPreview = chosen;
             render();
             botTimer = setTimeout(() => {
@@ -445,20 +452,20 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
     function returnToSetup() {
         if (returningToSetup) return;
         if (!hasSavableGame()) { cancelBot(); showSetupAfterSavedGame(); return; }
-        if (writeSavedGame() === false) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+        if (writeSavedGame() === false) { window.AndisSavedGameNotice?.show?.(t("dd.saveFailed"), 3000); return; }
         cancelBot();
         savedInSetup = true;
         returningToSetup = true;
-        window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, showSetupAfterSavedGame);
+        window.AndisSavedGameNotice?.show?.(t("dd.saved"), 1000, showSetupAfterSavedGame);
     }
     function leaveToMenu() {
         if (leavingToMenu) return;
         if (hasSavableGame()) {
-            if (writeSavedGame() === false) { window.AndisSavedGameNotice?.show?.("Speichern fehlgeschlagen. Das Spiel bleibt geöffnet.", 3000); return; }
+            if (writeSavedGame() === false) { window.AndisSavedGameNotice?.show?.(t("dd.saveFailed"), 3000); return; }
             leavingToMenu = true;
             cancelBot();
             fullscreen?.exit?.();
-            window.AndisSavedGameNotice?.show?.("Spiel gespeichert", 1000, () => { window.location.href = "../index.html?menu=1"; });
+            window.AndisSavedGameNotice?.show?.(t("dd.saved"), 1000, () => { window.location.href = "../index.html?menu=1"; });
             return;
         }
         leavingToMenu = true;
@@ -553,4 +560,12 @@ let savedInSetup = false, returningToSetup = false, leavingToMenu = false, adapt
     checkForSavedGame();
     window.addEventListener("pageshow", checkForSavedGame);
     window.addEventListener("storage", checkForSavedGame);
+    function updateLanguage() {
+        window.AndisI18n.apply();
+        document.title = t("dd.title");
+        $("helpIcon").href = window.AndisI18n.getLanguage() === "en" ? "Anleitung-en.html" : "Anleitung.html";
+        render();
+    }
+    window.addEventListener("foundry:languagechange", updateLanguage);
+    updateLanguage();
 })();

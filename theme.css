@@ -1602,18 +1602,17 @@ body.game-page .game-screen > .footer {
     }
 }
 
-/* Gemeinsame kompakte Primäraktionen im mobilen Spielscreen.
-   Sie verwenden bewusst dieselben Maße wie der Settings-Button
-   "Neues Spiel"; spielbezogene Mindestbreiten werden damit aufgehoben. */
+/* Mobile setup and in-game primary actions use the same dimensions. */
 .mobile-prototype.game-active .mobile-game-actions .primary-button {
-    width: max-content !important;
-    max-width: 100%;
+    box-sizing: border-box;
+    width: 180px !important;
+    max-width: 100% !important;
     min-width: 0 !important;
-    min-height: 0 !important;
+    height: 44px !important;
+    min-height: 44px !important;
     flex: 0 0 auto !important;
-    flex-basis: auto !important;
-    padding: 7px 14px !important;
-    border-radius: 8px !important;
-    font-size: .85rem !important;
-    font-weight: 600 !important;
+    padding: 10px 22px !important;
+    border-radius: 10px !important;
+    font-size: .95rem !important;
+    font-weight: 700 !important;
 }
